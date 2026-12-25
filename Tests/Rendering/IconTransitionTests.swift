@@ -4,6 +4,27 @@ import ImageIO
 import SwiftUI
 
 final class IconTransitionTests {
+    @Test @MainActor
+    func testLiveLegendTracksTheDisplayedIcon() {
+        var state = Snapshot.demo(.wifi)
+        #expect(state.iconExplanation(animate: true).contains(L("音量圆点") + " 50%"))
+        state.playing = true
+        #expect(state.iconExplanation(animate: true).contains(L("音柱表示正在播放")))
+        #expect(state.iconExplanation(animate: false).contains(L("音量圆点")))
+        state.muted = true
+        #expect(state.iconExplanation(animate: true).contains(L("静音")))
+        state.battery = nil
+        state.symbol = ""
+        state.network = "有线网络"
+        state.deviceKind = .builtIn
+        #expect(IconContent(state).text == "—")
+        #expect(state.statusDescription.contains(L("电量")))
+        state.showsBattery = false
+        #expect(!state.statusDescription.contains(L("电量")))
+        #expect(!state.iconExplanation(animate: true).contains(L("外圈")))
+        #expect(IconContent(state).glyph == .device(.computer))
+    }
+
     @Test
     @MainActor
     func testOutputHintsOverrideResidentStatesAndRestoreLatestContent() throws {
@@ -397,9 +418,9 @@ final class IconTransitionTests {
         var events = CenterHint()
         for reducedMotion in [false, true] {
             for event in [CenterEvent.power, .volume, .output] {
-                let duration = IconTransition.Timing.eventDuration(event: event, reducedMotion: reducedMotion)
-                let compactAt = event == .volume || reducedMotion ? 0.16 : 4.2
-                let expiresAt = event == .volume ? 3 : 1 + compactAt + 5
+                let duration = IconTransition.Timing.eventDuration(event)
+                let compactAt = event == .volume || reducedMotion ? 0.16 : 1.7
+                let expiresAt = event == .volume ? 3.0 : 3.5
                 var hint = CenterHint()
                 hint.show(event, at: 1, duration: duration, entrance: 0.6)
                 var snapshot = Snapshot.demo(.wifi)
@@ -409,6 +430,8 @@ final class IconTransitionTests {
                 animation.update(IconContent(snapshot), at: 1, reducedMotion: reducedMotion)
                 let compact = animation.frame(at: 1 + compactAt + 0.001)
                 #expect(compact.layers.last?.emphasis == 0 && compact.layers.last?.content.event == event)
+                let ready = animation.frame(at: expiresAt - 0.1)
+                #expect(ready.ringOpacity == 1 && ready.ringProgress == 1 && ready.peripheral == 1)
                 #expect(hint.active(at: expiresAt - 0.001) == event)
                 #expect(hint.active(at: expiresAt + 0.001) == nil)
                 if event == .volume {
@@ -423,15 +446,15 @@ final class IconTransitionTests {
                 #expect(animation.frame(at: expiresAt + 0.3).layers.last?.content.kind == .wifi)
             }
         }
-        let hintDuration = IconTransition.Timing.eventDuration(reducedMotion: false)
-        let volumeDuration = IconTransition.Timing.eventDuration(event: .volume, reducedMotion: false)
+        let hintDuration = IconTransition.Timing.eventDuration(.power)
+        let volumeDuration = IconTransition.Timing.eventDuration(.volume)
         events.show(.volume, at: 0, duration: volumeDuration, entrance: 0.16)
         let volumeSerial = events.serial
         events.show(.volume, at: 1.5, duration: volumeDuration, entrance: 0.16)
         #expect(events.serial == volumeSerial && events.active(at: 3.499) == .volume && events.active(at: 3.5) == nil,
                "Continuous volume changes extend the hint without replaying entry")
         events.show(.power, at: 9, duration: hintDuration, entrance: 0.6)
-        #expect(events.serial != volumeSerial && events.active(at: 10) == .power && events.active(at: 18.201) == nil,
+        #expect(events.serial != volumeSerial && events.active(at: 10) == .power && events.active(at: 11.5) == nil,
                "A new event replaces the waiting hint without replaying it later")
         events.clear()
         events.show(.volume, at: 0, duration: 2, entrance: 0.6)

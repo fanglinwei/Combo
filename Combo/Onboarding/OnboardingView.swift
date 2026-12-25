@@ -34,20 +34,19 @@ struct OnboardingView: View {
                     Image(nsImage: brandImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
                         Text(L("开始使用 Combo")).font(.system(size: 22, weight: .semibold))
-                        Text(battery.hasInternalBattery ? L("一个图标，查看 Wi‑Fi、电池和声音") : L("一个图标，查看 Wi‑Fi 和声音"))
+                        Text(battery.showsBattery ? L("一个图标，查看 Wi‑Fi、电池和声音") : L("一个图标，查看 Wi‑Fi 和声音"))
                             .font(.system(size: 13)).foregroundStyle(palette.mutedText)
                     }
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(L("它只占菜单栏右上角的一个位置：点一下打开面板，再点一下收起。"))
-                    menuBarMock
-                }
+                menuBarMock
                 instruction
                 VStack(spacing: 0) {
                     separator
                     DisclosureGroup(isExpanded: $helpExpanded) {
-                        Text(L("找不到图标时，可以按住 Command 拖动调整它在菜单栏中的位置。"))
-                            .font(.system(size: 12)).foregroundStyle(palette.mutedText)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L("按住 Command 拖动图标，可以调整它在菜单栏中的位置。"))
+                            Text(L("如需隐藏系统图标，请查看“设置 → 关于”。"))
+                        }.font(.system(size: 12)).foregroundStyle(palette.mutedText)
                     } label: {
                         HStack(spacing: 11) {
                             CategoryIcon(symbol: "menubar.rectangle", color: palette.iconSlate)
@@ -59,9 +58,7 @@ struct OnboardingView: View {
                     separator
                 }
                 HStack(spacing: 16) {
-                    Text(L("隐藏系统图标与其他说明，统一在“设置 → 关于”中查看。"))
-                        .font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Spacer()
                     Button(action: dismiss) {
                         Text(L("开始使用")).frame(minWidth: 72)
                     }
@@ -92,13 +89,9 @@ struct OnboardingView: View {
         HStack(spacing: 11) {
             CategoryIcon(symbol: triedPanel ? "checkmark" : "arrow.up.right",
                          color: triedPanel ? palette.iconGreen : palette.iconBlue)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(store.panelVisible ? L("面板已打开。再点一次图标可以收起。") :
-                        triedPanel ? L("面板已收起，随时可以再次打开") : L("点一下菜单栏里的 Combo 图标试试。"))
-                    .font(.system(size: 13, weight: .semibold))
-                Text(triedPanel ? L("准备好后，点击「开始使用」结束引导。") : L("面板会从图标下方展开。"))
-                    .font(.system(size: 12)).foregroundStyle(palette.mutedText)
-            }
+            Text(store.panelVisible ? L("面板已打开。再点一次图标可以收起。") :
+                    triedPanel ? L("面板已收起，随时可以再次打开") : L("点按菜单栏里的 Combo 图标，打开面板。"))
+                .font(.system(size: 13, weight: .semibold))
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("onboarding-instruction")
@@ -110,7 +103,7 @@ struct OnboardingView: View {
                 Text(L("菜单栏右上角")).font(.system(size: 11, weight: .semibold))
                 Spacer(minLength: 0)
                 Image(systemName: "wifi")
-                if battery.hasInternalBattery { Image(systemName: "battery.75percent") }
+                if battery.showsBattery { Image(systemName: "battery.75percent") }
                 Image(systemName: "speaker.wave.2.fill")
                 HStack(spacing: 9) {
                     ComboIcon(snapshot: store.snapshot, animate: store.animate, size: 22, previewScene: store.scene)
@@ -122,11 +115,11 @@ struct OnboardingView: View {
             .background(palette.previewSurface, in: RoundedRectangle(cornerRadius: 9))
             .frame(maxWidth: .infinity).padding(16)
             .background(palette.inset, in: RoundedRectangle(cornerRadius: 14))
-            Text(L("菜单栏中其余图标仅作示意，实际排列由系统决定。"))
+            Text(L("图标仅作示意，实际排列由系统决定。"))
                 .font(.system(size: 11)).foregroundStyle(palette.mutedText).frame(minHeight: 17, alignment: .leading)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(L("菜单栏示意：Combo 图标位于系统图标右侧。"))
+        .accessibilityLabel(L("菜单栏右上角的 Combo 图标，实际位置由系统决定。"))
     }
 }
 

@@ -20,6 +20,24 @@ private final class ScannedNetwork: CWNetwork {
 }
 
 struct WiFiControlTests {
+    @Test @MainActor
+    func testRouteSummaryDoesNotInferAssociationFromMissingName() {
+        let wifi = WiFiControl(observesLocationAuthorization: false)
+        #expect(wifi.summary(route: "Wi-Fi").title == L("Wi‑Fi 不可用"))
+        wifi.powerOn = true
+        #expect(wifi.summary(route: "Wi-Fi").title == L("正在使用 Wi‑Fi"))
+        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
+        #expect(wifi.summary(route: "等待连接").detail == L("等待连接"))
+        #expect(wifi.summary(route: "无可用路径").detail == L("无可用路径"))
+        wifi.currentSSID = "Studio"
+        #expect(wifi.summary(route: "Wi-Fi").title == "Studio")
+        #expect(wifi.summary(route: "Wi-Fi").detail == L("已连接"))
+        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
+        wifi.powerOn = false
+        #expect(wifi.summary(route: "有线网络").title == L("Wi‑Fi 已关闭"))
+        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
+    }
+
     @Test
     @MainActor
     func testProjectionSecurityAndSignal() async throws {

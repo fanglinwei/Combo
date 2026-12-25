@@ -28,7 +28,7 @@ enum SystemPermissionAlert {
             sceneStarted = ProcessInfo.processInfo.systemUptime
             sceneExpiry?.cancel()
             guard let event = scene.event else { return }
-            let duration = IconTransition.Timing.eventDuration(event: event, reducedMotion: reduceMotion)
+            let duration = IconTransition.Timing.eventDuration(event)
             sceneExpiry = Task { [weak self] in
                 do { try await Task.sleep(for: .seconds(duration)) } catch { return }
                 self?.objectWillChange.send()
@@ -59,9 +59,6 @@ enum SystemPermissionAlert {
     private let isSystemPermissionAlertVisible: () -> Bool
     /// 欢迎页把浮层指向真实菜单栏图标；面板打开或离开欢迎页即收起。
     @Published var menuBarPointer = false
-    /// 面板窗口真正上屏后才置真。内容入场必须等它，不能用 panelVisible：
-    /// 后者在 hosting view 安装前就翻真，新视图首帧即已是真值，onChange 不会触发（卡片会一直不出现）。
-    @Published var panelRevealed = false
     @Published var panelExpanded = false
     @Published var panelSettingsFocusRequested = false
     /// The page currently shown inside the menu-bar panel; nil is the overview.
@@ -79,12 +76,12 @@ enum SystemPermissionAlert {
     private var centerHintTask: Task<Void, Never>?
     private var lastVolumeChange: TimeInterval?
     private var observers: [NSObjectProtocol] = []
-    private let network = NetworkStatus()
+    private let network: NetworkStatus?
     let wifi: WiFiControl
     var snapshot: Snapshot {
         var result = snapshot(for: scene)
         if scene != .live, let event = result.centerEvent {
-            let duration = IconTransition.Timing.eventDuration(event: event, reducedMotion: reduceMotion)
+            let duration = IconTransition.Timing.eventDuration(event)
             if ProcessInfo.processInfo.systemUptime - sceneStarted >= duration {
                 result.centerEvent = nil; result.adjusting = false
             }
@@ -94,6 +91,7 @@ enum SystemPermissionAlert {
     func snapshot(for scene: Scene) -> Snapshot {
         var result = (scene == .live ? live : Snapshot.demo(scene)).preferringBattery(enabled: battery.displayEnabled)
         if scene == .live {
+            result.showsBattery = battery.showsBattery
             result.centerEvent = centerHint.active(at: ProcessInfo.processInfo.systemUptime)
             result.eventSerial = centerHint.serial
         }
@@ -102,6 +100,7 @@ enum SystemPermissionAlert {
     private let monitorsSystem: Bool
     init(audio audioStore: AudioStore? = nil, isSystemPermissionAlertVisible: (() -> Bool)? = nil, monitorsSystem: Bool = true) {
         self.monitorsSystem = monitorsSystem
+        network = monitorsSystem ? NetworkStatus() : nil
         wifi = WiFiControl(observesLocationAuthorization: monitorsSystem)
         self.audio = audioStore ?? AudioStore()
         self.isSystemPermissionAlertVisible = isSystemPermissionAlertVisible ?? SystemPermissionAlert.isVisible
@@ -128,7 +127,11 @@ enum SystemPermissionAlert {
         audio.onOutputChange = { [weak self] in self?.showCenterHint(.output) }
         audio.onAudioReset = { [weak self] _ in self?.clearVolumeHint() }
         audio.onMessage = { [weak self] in self?.message = $0 }
-        network.update = { [weak self] name, symbol in self?.live.network = name; self?.live.symbol = symbol }
+        network?.update = { [weak self] name, symbol in
+            guard let self else { return }
+            self.updateNetwork(name, symbol: symbol)
+            if self.panelVisible { self.wifi.refresh() }
+        }
         mediaPlayback.update = { [weak self] state in
             self?.live.playing = state.playing
             self?.mediaTrack = state.track
@@ -153,7 +156,6 @@ enum SystemPermissionAlert {
             // @Published 在赋值前发出事件，等授权值落地后再读取。
             .receive(on: DispatchQueue.main)
             .sink { [weak self] enabled in self?.audio.setBluetoothReadingActive(enabled) }
-        network.refresh()
         battery.start()
         refresh()
         let nc = NSWorkspace.shared.notificationCenter
@@ -174,7 +176,16 @@ enum SystemPermissionAlert {
         guard monitorsSystem else { return }
         reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         login = SMAppService.mainApp.status == .enabled
-        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network.refresh(); wifi.refresh(); audio.bluetoothPermission.refresh()
+        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network?.refresh(); wifi.refresh(); audio.bluetoothPermission.refresh()
+    }
+    func updateNetwork(_ name: String, symbol: String) {
+        if symbol != live.symbol && (symbol == "exclamationmark" || symbol == "wifi.slash"),
+           centerHint.event == .power || centerHint.event == .output {
+            centerHint.clear()
+            centerHintTask?.cancel()
+        }
+        live.network = name
+        live.symbol = symbol
     }
     private func updateObservation() {
         observation = audio.listenersAvailable && battery.monitoringAvailable
@@ -191,12 +202,18 @@ enum SystemPermissionAlert {
         switch section {
         case "menu": extensionID = "com.apple.ControlCenter-Settings.extension?MenuBar"
         case "wifi": extensionID = "com.apple.wifi-settings-extension"
+        case "location": extensionID = "com.apple.preference.security?Privacy_LocationServices"
+        case "bluetooth": extensionID = "com.apple.preference.security?Privacy_Bluetooth"
         case "battery": extensionID = "com.apple.Battery-Settings.extension"
         case "local-network": extensionID = "com.apple.preference.security?Privacy_LocalNetwork"
         default: extensionID = "com.apple.Sound-Settings.extension"
         }
         guard let url = URL(string: "x-apple.systempreferences:\(extensionID)"), NSWorkspace.shared.open(url) else {
-            message = "无法打开系统设置；请手动进入相应页面。"
+            switch section {
+            case "location": message = "系统设置 → 隐私与安全性 → 定位服务 → Combo"
+            case "bluetooth": message = "系统设置 → 隐私与安全性 → 蓝牙 → Combo"
+            default: message = "无法打开系统设置；请手动进入相应页面。"
+            }
             return false
         }
         message = ""
@@ -215,7 +232,7 @@ enum SystemPermissionAlert {
         let now = ProcessInfo.processInfo.systemUptime
         let reduced = reduceMotion || live.reducedMotion
         centerHint.show(event, at: now,
-                        duration: IconTransition.Timing.eventDuration(event: event, reducedMotion: reduced),
+                        duration: IconTransition.Timing.eventDuration(event),
                         entrance: reduced ? IconTransition.Timing.reduced : IconTransition.Timing.hide + IconTransition.Timing.grow)
         objectWillChange.send()
         let delay = max(0, centerHint.deadline - now)
@@ -239,7 +256,10 @@ enum SystemPermissionAlert {
         catch { message = "登录项设置未完成：\(error.localizedDescription)" }
         login = SMAppService.mainApp.status == .enabled
     }
-    func resetDisplay() { animate = true; battery.displayEnabled = true }
+    func resetDisplay() {
+        animate = true
+        if battery.showsBattery { battery.displayEnabled = true }
+    }
     func stop() {
         mediaPlayback.stop()
         centerHintTask?.cancel(); sceneExpiry?.cancel()
@@ -248,7 +268,7 @@ enum SystemPermissionAlert {
         hotspotActivity?.cancel(); hotspots.stop()
         nearbyAirPlayActivity?.cancel(); audio.setNearbyDiscoveryActive(false)
         bluetoothActivity?.cancel()
-        clearVolumeHint(); network.stop()
+        clearVolumeHint(); network?.stop()
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
     }
 }

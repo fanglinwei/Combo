@@ -68,15 +68,33 @@ struct StateTests {
     @Test
     @MainActor
     func testScrollVolume() async throws {
-        // Scrolling up is louder: wheel away from the user (not inverted), or fingers up on a natural-scrolling trackpad (inverted).
-        #expect(abs(scrollVolume(current: 0.5, scrollingDelta: 30, precise: true, inverted: false) - 0.6) < 1e-9)
-        #expect(abs(scrollVolume(current: 0.5, scrollingDelta: -30, precise: true, inverted: true) - 0.6) < 1e-9)
-        #expect(abs(scrollVolume(current: 0.5, scrollingDelta: -30, precise: true, inverted: false) - 0.4) < 1e-9)
-        #expect(abs(scrollVolume(current: 0.5, scrollingDelta: 4, precise: false, inverted: false) - 0.7) < 1e-9)
-        #expect(scrollVolume(current: 1, scrollingDelta: 300, precise: true, inverted: false) == 1)
-        #expect(scrollVolume(current: 0, scrollingDelta: 300, precise: true, inverted: true) == 0)
-        #expect(scrollVolume(current: 0.5, scrollingDelta: .nan, precise: true, inverted: false) == 0.5)
-        #expect(scrollVolume(current: .nan, scrollingDelta: 30, precise: true, inverted: false).isNaN)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: 30, precise: true, phased: false, inverted: false) == nil)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: 1, precise: false, phased: true, inverted: false) == nil)
+        #expect(scrollVolume(current: nil, scrollingDelta: 1, precise: false, phased: false, inverted: false) == nil)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: 0, precise: false, phased: false, inverted: false) == nil)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: 4, precise: false, phased: false, inverted: false) == 0.7)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: 4, precise: false, phased: false, inverted: true) == 0.3)
+        #expect(scrollVolume(current: 1, scrollingDelta: 3, precise: false, phased: false, inverted: false) == 1)
+        #expect(scrollVolume(current: 0, scrollingDelta: 3, precise: false, phased: false, inverted: true) == 0)
+        #expect(scrollVolume(current: 0.5, scrollingDelta: .nan, precise: false, phased: false, inverted: false) == nil)
+        #expect(scrollVolume(current: .nan, scrollingDelta: 1, precise: false, phased: false, inverted: false) == nil)
+    }
+
+    @Test
+    func testMenuBarPanelFollowsIconAndStaysOnItsScreen() {
+        let visible = CGRect(x: -1440, y: 200, width: 1440, height: 900)
+        let size = CGSize(width: 352, height: 400)
+        var icon = CGRect(x: -800, y: 1100, width: 30, height: 24)
+        let frame = menuBarPanelFrame(anchor: icon, size: size, visible: visible)
+        #expect(frame.midX == icon.midX && frame.maxY == visible.maxY - 8)
+        icon.origin.x = -1440
+        #expect(menuBarPanelFrame(anchor: icon, size: size, visible: visible).minX == visible.minX + 8)
+        icon.origin.x = -30
+        #expect(menuBarPanelFrame(anchor: icon, size: size, visible: visible).maxX == visible.maxX - 8)
+        icon.origin.y -= 24
+        let tall = menuBarPanelFrame(anchor: icon, size: CGSize(width: 352, height: 1200), visible: visible)
+        #expect(tall.minY == visible.minY + 8 && tall.maxY == icon.minY - 8)
+        #expect(menuBarPanelFrame(anchor: nil, size: size, visible: visible).maxX == visible.maxX - 8)
     }
 
     @Test

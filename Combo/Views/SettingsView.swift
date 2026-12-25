@@ -106,11 +106,11 @@ struct SettingsView: View {
             if let height { contentHeightChanged(height) }
         }
         .onChange(of: store.login) { _, enabled in if enabled { loginFeedback = "" } }
-        .alert(L("恢复显示偏好？"), isPresented: $reset) {
+        .alert(L("恢复默认显示设置？"), isPresented: $reset) {
             Button(L("取消"), role: .cancel) {}
             Button(L("恢复")) { store.resetDisplay() }
         } message: {
-            Text(L("将开启播放动效与低电量显示。其他偏好保持不变。"))
+            Text(battery.showsBattery ? L("将开启播放动效与低电量显示。其他偏好保持不变。") : L("将开启播放动效。其他偏好保持不变。"))
         }
         .environment(\.comboPalette, palette)
     }
@@ -169,7 +169,7 @@ struct SettingsView: View {
                     groupHeader(L("菜单栏图标"))
                     Spacer(minLength: 8)
                     Button { showingIconPreview = true } label: {
-                        Label(L("预览 \(IconPreviewGroup.sceneCount) 种效果"), systemImage: "chevron.right").labelStyle(.trailingIcon)
+                        Label(L("图标含义"), systemImage: "chevron.right").labelStyle(.trailingIcon)
                     }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(palette.accent)
                         .focused($previewButtonFocused).accessibilityIdentifier("open-icon-preview")
                 }
@@ -184,21 +184,25 @@ struct SettingsView: View {
                 }.frame(maxWidth: .infinity).padding(16)
                     .background(palette.inset, in: RoundedRectangle(cornerRadius: 14))
                 SettingsGroup {
-                    SettingsToggleRow(title: L("播放时显示音柱"), detail: L("固定节奏，不录音"), isOn: $store.animate).padding(.vertical, 12)
-                    separator
-                    SettingsToggleRow(title: L("低电量时显示百分比"), detail: L("电量低于 20% 时，优先显示电量百分比。"),
-                                      isOn: $battery.displayEnabled).padding(.vertical, 12)
+                    SettingsToggleRow(title: L("播放时显示动态音柱"), detail: L("固定节奏，不录音"), isOn: $store.animate).padding(.vertical, 12)
+                    if battery.showsBattery {
+                        separator
+                        SettingsToggleRow(title: L("低电量时显示百分比"), detail: L("电量低于 20% 时，优先显示电量百分比。"),
+                                          isOn: $battery.displayEnabled).padding(.vertical, 12)
+                    }
                 }
-                note(store.reduceMotion ? L("系统已开启 · 静态音柱") : L("动态效果跟随 macOS“减少动态效果”设置。"))
+                if store.reduceMotion { note(L("macOS 已开启“减少动态效果”，播放时音柱保持静止。")) }
             }
             VStack(spacing: 12) {
                 separator
                 HStack {
-                    Button(L("恢复显示偏好…")) { reset = true }.buttonStyle(.plain).foregroundStyle(palette.mutedText)
+                    Button(L("恢复默认显示设置…")) { reset = true }.buttonStyle(.plain).foregroundStyle(palette.mutedText)
                     Spacer()
-                    Button { openSystemSettings("battery") } label: {
-                        Label(L("电池设置"), systemImage: "arrow.up.right").labelStyle(.trailingIcon)
-                    }.buttonStyle(.plain).foregroundStyle(palette.accent)
+                    if battery.showsBattery {
+                        Button { openSystemSettings("battery") } label: {
+                            Label(L("电池设置"), systemImage: "arrow.up.right").labelStyle(.trailingIcon)
+                        }.buttonStyle(.plain).foregroundStyle(palette.accent)
+                    }
                 }.font(.system(size: 12))
             }
             if let error = settingsErrors["battery"] { note(error.string) }
@@ -259,7 +263,7 @@ struct SettingsView: View {
                 guideScreenshot(L("隐藏前 · 左侧为蓝色勾选"), image: "MenuBarBefore")
                 guideScreenshot(L("隐藏后 · 左侧取消勾选"), image: "MenuBarAfter")
             }
-            note(battery.hasInternalBattery ? L("取消 Wi‑Fi、电池、声音左侧的勾选。") : L("此 Mac 无内置电池，只需处理 Wi‑Fi 与声音；图片中的电池项目仅作参照。"))
+            note(battery.showsBattery ? L("取消 Wi‑Fi、电池、声音左侧的勾选。") : L("此 Mac 无内置电池，只需处理 Wi‑Fi 与声音；图片中的电池项目仅作参照。"))
             note(L("不同 macOS 版本的排列可能不同，以项目名称和左侧勾选为准。"))
             Button(L("打开菜单栏设置")) {
                 if !store.openSystemSettings("menu") { settingsErrors["menu"] = "无法打开菜单栏设置，请手动进入系统设置。" }
@@ -446,14 +450,4 @@ private struct AppearanceOption: View {
             .padding(6).frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(dark ? Color(red: 0.18, green: 0.22, blue: 0.29) : Color(red: 0.93, green: 0.95, blue: 0.98)).accessibilityHidden(true)
     }
-}
-
-private struct TrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) { configuration.title; configuration.icon.font(.system(size: 10, weight: .medium)) }
-    }
-}
-
-private extension LabelStyle where Self == TrailingIconLabelStyle {
-    static var trailingIcon: Self { Self() }
 }

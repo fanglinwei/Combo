@@ -8,6 +8,28 @@ extension IntegrationTests {
     struct StoreIsolationTests {
         @Test
         @MainActor
+        func testNetworkWarningInterruptsPassiveHintsOnly() {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            store.updateNetwork("Wi-Fi", symbol: "wifi")
+            store.battery.onPowerChange?()
+            #expect(store.snapshot.centerEvent == .power)
+            store.updateNetwork("有线网络", symbol: "")
+            #expect(store.snapshot.centerEvent == .power)
+            store.updateNetwork("无可用路径", symbol: "exclamationmark")
+            #expect(IconContent(store.snapshot).kind == .warning)
+            store.audio.onOutputChange?()
+            store.updateNetwork("无可用路径", symbol: "exclamationmark")
+            #expect(store.snapshot.centerEvent == .output)
+            store.updateNetwork("Wi-Fi 已关闭", symbol: "wifi.slash")
+            #expect(IconContent(store.snapshot).kind == .wifiOff)
+            store.showVolumeHint()
+            store.updateNetwork("无可用路径", symbol: "exclamationmark")
+            #expect(store.snapshot.centerEvent == .volume)
+        }
+
+        @Test
+        @MainActor
         func testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint() {
             let store = Store(monitorsSystem: false)
             defer { store.stop() }

@@ -47,6 +47,10 @@ struct IconContent: Equatable {
             self.init(kind: .battery, text: snapshot.batteryText.replacingOccurrences(of: "%", with: ""))
         }
         else if snapshot.symbol == "wifi" { self.init(kind: .wifi, priority: 1) }
+        else if !snapshot.showsBattery {
+            self.init(kind: .headphones)
+            glyph = OutputDeviceClassifier.glyph(for: snapshot.deviceKind, family: snapshot.audioIconFamily)
+        }
         else {
             self.init(kind: .battery, text: snapshot.battery.map { String(Int(($0*100).rounded())) } ?? "—")
         }
@@ -78,14 +82,10 @@ struct IconContent: Equatable {
 struct IconTransition {
     enum Timing {
         static let centerCrossfade = 0.23
-        static let hide = 0.30, grow = 0.30, hold = 3.0, settle = 0.60
+        static let hide = 0.30, grow = 0.30, settle = 0.60
         static let peripheralDelay = 0.10, ringFill = 0.50, reduced = 0.16
         static let compactHold = 5.0
-        static var restore: Double { hide + grow + hold }
-        static var duration: Double { restore + settle + ringFill }
-        static func eventDuration(event: CenterEvent = .power, reducedMotion: Bool) -> Double {
-            event == .volume ? 2 : (reducedMotion ? reduced : restore + settle) + compactHold
-        }
+        static func eventDuration(_ event: CenterEvent) -> Double { event == .volume ? 2 : 2.5 }
     }
     enum NetworkTiming {
         static let grow = 0.30, morph = 0.40, hold = 2.0, cycle = 1.05
@@ -153,6 +153,9 @@ struct IconTransition {
         target = content
         reduced = reducedMotion
     }
+    // Temporary power and output hints settle early enough to show the restored ring before expiry.
+    private var restore: Double { Timing.hide + Timing.grow + (target?.event == nil ? 3 : 0.5) }
+
     func isAnimating(at now: Double) -> Bool {
         guard let started else { return false }
         if centerOnly {
@@ -160,12 +163,12 @@ struct IconTransition {
                 now - started < (reduced ? Timing.reduced : Timing.centerCrossfade)
         }
         if networkMode && reduced && target?.kind != .connecting {
-            return now - started < Timing.eventDuration(reducedMotion: true)
+            return now - started < Timing.reduced + Timing.compactHold
         }
         if networkMode && !reduced {
             return target?.kind == .connecting || now - started < networkGrow + NetworkTiming.morph + NetworkTiming.hold + Timing.settle + Timing.compactHold
         }
-        return now - started < (reduced || target?.kind == .volume ? Timing.reduced : Timing.duration)
+        return now - started < (reduced || target?.kind == .volume ? Timing.reduced : restore + Timing.settle + Timing.ringFill)
     }
     func frame(at now: Double) -> Frame {
         guard let target else { return Frame(layers: []) }
@@ -217,11 +220,11 @@ struct IconTransition {
             return result
         }
         let grow = ease(elapsed - Timing.hide, Timing.grow)
-        let settle = ease(elapsed - Timing.restore, Timing.settle)
+        let settle = ease(elapsed - restore, Timing.settle)
         layers.append(Layer(content: target, opacity: grow, emphasis: grow * (1-settle)))
         let peripheral = elapsed < Timing.hide ? origin.peripheral * (1-hide)
-            : ease(elapsed - Timing.restore - Timing.peripheralDelay, Timing.settle - Timing.peripheralDelay)
-        let ring = ease(elapsed - Timing.restore - Timing.settle, Timing.ringFill)
+            : ease(elapsed - restore - Timing.peripheralDelay, Timing.settle - Timing.peripheralDelay)
+        let ring = ease(elapsed - restore - Timing.settle, Timing.ringFill)
         return Frame(layers: layers.filter { $0.opacity > 0 }, peripheral: peripheral,
                      ringOpacity: elapsed < Timing.hide ? origin.ringOpacity * (1-hide) : ring,
                      ringProgress: elapsed < Timing.hide ? origin.ringProgress : ring)

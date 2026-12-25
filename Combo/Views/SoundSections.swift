@@ -78,17 +78,10 @@ struct SoundOutputs: View {
         }
     }
     private var bluetoothPermission: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("允许蓝牙后可读取设备类别；支持的耳机还可显示电量与聆听模式。"))
-                .font(.system(size: 11)).foregroundStyle(palette.mutedText)
-            if bluetooth.authorization == .notDetermined {
-                Button(L("请求蓝牙权限")) { bluetooth.request() }.buttonStyle(PanelButtonStyle())
-            } else {
-                Text(L("系统设置 → 隐私与安全性 → 蓝牙 → Combo")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                Button(L("打开系统设置")) { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app")) }
-                    .buttonStyle(PanelButtonStyle())
-            }
-        }.padding(.vertical, 6)
+        let ask = bluetooth.authorization == .notDetermined
+        return DetailSituation(text: L("允许蓝牙后可读取设备类别；支持的耳机还可显示电量与聆听模式。"),
+                               actionTitle: ask ? L("允许蓝牙…") : L("打开蓝牙权限设置…"),
+                               action: { if ask { bluetooth.request() } else { store.openSystemSettings("bluetooth") } })
     }
     private var nearbyAirPlaySection: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -99,7 +92,6 @@ struct SoundOutputs: View {
                         Image(systemName: "airplay.audio").font(.system(size: 19)).frame(width: 23)
                         Text(L("查找附近 AirPlay 设备")).font(.system(size: 12))
                         Spacer(minLength: 0)
-                        Image(systemName: "arrow.up.right").font(.system(size: 11))
                     }.foregroundStyle(palette.mutedText).frame(minHeight: 32)
                 }.buttonStyle(PanelRowButtonStyle()).disabled(!active).pointerStyle(.link)
                     .help(L("查找附近设备需要本地网络权限；连接在系统声音设置中完成。"))
@@ -131,7 +123,7 @@ struct SoundOutputs: View {
                                 Text(audio.nearbyAirPlayCaption).font(.system(size: 11)).foregroundStyle(palette.mutedText).lineLimit(1)
                             }
                             Spacer(minLength: 0)
-                            Image(systemName: "arrow.up.forward.app").font(.system(size: 12)).foregroundStyle(palette.mutedText)
+                            Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(palette.mutedText)
                         }
                     }
                     .buttonStyle(PanelRowButtonStyle()).disabled(!active)

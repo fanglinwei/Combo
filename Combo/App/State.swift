@@ -52,10 +52,10 @@ func bottomState(muted: Bool, adjusting: Bool, playing: Bool, animate: Bool) -> 
     if adjusting { return .volume }
     return playing && animate ? .playing : .volume
 }
-// Scrolling up (fingers up on a trackpad, wheel away from the user) raises the volume. Trackpads report points, wheels report lines.
-func scrollVolume(current: Double, scrollingDelta: Double, precise: Bool, inverted: Bool) -> Double {
-    guard current.isFinite, scrollingDelta.isFinite else { return current }
-    let step = (inverted ? -scrollingDelta : scrollingDelta) * (precise ? 1.0 / 300.0 : 0.05)
+// Only consume discrete wheel ticks. Gestures and momentum belong to the surrounding list.
+func scrollVolume(current: Double?, scrollingDelta: Double, precise: Bool, phased: Bool, inverted: Bool) -> Double? {
+    guard !precise, !phased, let current, current.isFinite, scrollingDelta.isFinite, scrollingDelta != 0 else { return nil }
+    let step = (inverted ? -scrollingDelta : scrollingDelta) * 0.05
     return min(1, max(0, current + step))
 }
 enum Scene: String, CaseIterable, Identifiable {
@@ -116,6 +116,7 @@ struct Snapshot {
     var wifiConnecting = false
     var batteryPreferred = false
     var networkSymbol: String? = nil
+    var showsBattery = true
     func preferringBattery(enabled: Bool) -> Snapshot {
         guard enabled, symbol == "wifi" || symbol.isEmpty, let battery, battery.isFinite, (0...1).contains(battery),
               battery < 0.2 else { return self }
@@ -152,6 +153,11 @@ struct Snapshot {
     }
     var batteryText: String { battery.map { "\(Int(($0 * 100).rounded()))%" } ?? "—" }
     var volumeText: String { volume.map { "\(Int(($0 * 100).rounded()))%" } ?? L("由设备控制") }
+    var statusDescription: String {
+        var parts = [LKey(network), silenced ? L("静音") : L("音量") + " " + volumeText]
+        if showsBattery { parts.insert(L("电量") + " " + batteryText, at: 0) }
+        return centerHintText + parts.joined(separator: " · ")
+    }
     var centerHintText: String {
         switch centerEvent {
         case .power: plugged ? L("已插入电源，") : L("已拔出电源，")
@@ -190,12 +196,20 @@ func volumeHintActive(changedAt: TimeInterval?, now: TimeInterval) -> Bool {
     return now >= changedAt && now - changedAt < 2
 }
 
-/// 引导浮层的落点：水平居中于真实状态栏图标，并夹在该屏可见范围内。
-/// 屏幕窄到放不下时先保住左边界，宁可箭头偏一点也不要浮层跑出屏幕。
-func calloutOrigin(anchor: CGRect, size: CGSize, visible: CGRect) -> CGPoint {
+private func menuBarX(center: CGFloat, width: CGFloat, visible: CGRect) -> CGFloat {
     let left = visible.minX + 8
-    return CGPoint(x: min(max(left, anchor.midX - size.width / 2), max(left, visible.maxX - size.width - 8)),
-                   y: anchor.minY - size.height - 6)
+    return min(max(left, center - width / 2), max(left, visible.maxX - width - 8))
+}
+
+func menuBarPanelFrame(anchor: CGRect?, size: CGSize, visible: CGRect) -> CGRect {
+    let top = min(anchor?.minY ?? visible.maxY, visible.maxY) - 8
+    let height = min(size.height, max(1, top - visible.minY - 8))
+    return CGRect(x: menuBarX(center: anchor?.midX ?? visible.maxX, width: size.width, visible: visible),
+                  y: top - height, width: size.width, height: height)
+}
+
+func calloutOrigin(anchor: CGRect, size: CGSize, visible: CGRect) -> CGPoint {
+    CGPoint(x: menuBarX(center: anchor.midX, width: size.width, visible: visible), y: anchor.minY - size.height - 6)
 }
 
 /// 自动收起只处理面板外的交互；权限保护不影响用户主动点击菜单栏图标收起。

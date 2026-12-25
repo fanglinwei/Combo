@@ -190,11 +190,10 @@ extension IntegrationTests {
 
         @Test
         @MainActor
-        func testGroupAndOverviewClosingTravel() async throws {
+        func testDetailAndOverviewDismissInPlace() async throws {
             let fixture = PanelTestCase()
             defer { fixture.cleanUp() }
             let delegate = try await fixture.makeDelegate()
-            // Keep the existing whole-group closing animation regression.
             try await fixture.open(delegate)
             delegate.store.detailSection = .battery
             delegate.updatePanelSection(.battery)
@@ -205,13 +204,13 @@ extension IntegrationTests {
             delegate.handlePanelMouseDown(at: fixture.outside)
             #expect(delegate.store.detailSection == .battery, "Closing a detail must not flash the overview")
             try await Task.sleep(for: .milliseconds(600))
-            #expect(panel.frame.minX - resting > 300 && delegate.store.detailSection == nil)
+            #expect(!panel.isVisible && abs(panel.frame.minX - resting) < 1 && delegate.store.detailSection == nil)
             try await fixture.open(delegate)
             let plainResting = panel.frame.minX
             delegate.store.reduceMotion = false
             delegate.togglePanel()
             try await Task.sleep(for: .milliseconds(600))
-            #expect(panel.frame.minX - plainResting > 300)
+            #expect(!panel.isVisible && abs(panel.frame.minX - plainResting) < 1)
         }
 
         @Test

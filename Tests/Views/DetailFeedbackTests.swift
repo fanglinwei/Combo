@@ -1,38 +1,68 @@
 import Testing
 import Foundation
+import CoreLocation
 @testable import ComboTestHost
+
+private final class LocationProbe: CLLocationManager {
+    var status: CLAuthorizationStatus = .notDetermined
+    var requests = 0
+    override var authorizationStatus: CLAuthorizationStatus { status }
+    override func requestWhenInUseAuthorization() { requests += 1 }
+}
 
 extension IntegrationTests {
     struct DetailFeedbackTests {
         @Test
         @MainActor
         func testWiFiFailureRecoveryAndBusyFeedback() async throws {
-            let wifi = WiFiControl(observesLocationAuthorization: false)
-            wifi.message = "Test scan failure"
-            let rows = WiFiSection.feedback(wifi: wifi, systemMessage: "")
-            #expect(rows.contains { $0.text == "Test scan failure" }, "Scan results must remain visible")
+            let location = LocationProbe()
+            location.status = .authorizedAlways
+            let wifi = WiFiControl(location: location, observesLocationAuthorization: false)
+            wifi.powerOn = true
+            wifi.scanError = "Test scan failure"
+            let rows = WiFiSection.feedback(wifi: wifi, systemMessage: "", openLocationSettings: {})
+            #expect(rows.count == 1 && rows.first?.text == "Test scan failure")
+            #expect(rows.first?.actionTitle == L("重试") && rows.first?.action != nil)
             wifi.busy = true
-            let busyRows = WiFiSection.feedback(wifi: wifi, systemMessage: "Unrelated system error")
-            #expect(busyRows.contains { $0.busy && $0.text == "Test scan failure" },
+            let busyRows = WiFiSection.feedback(wifi: wifi, systemMessage: "Unrelated system error", openLocationSettings: {})
+            #expect(busyRows.contains { $0.busy && $0.text == L("正在查找网络…") },
                    "An unrelated system error must not hide the active Wi-Fi operation")
             #expect(busyRows.allSatisfy { $0.action == nil }, "Do not offer recovery actions during an operation")
+            wifi.powerOn = false
+            #expect(WiFiSection.feedback(wifi: wifi, systemMessage: "", openLocationSettings: {}).isEmpty)
         }
 
         @Test
         @MainActor
         func testWiFiPermissionRecovery() async throws {
-            let wifi = WiFiControl(observesLocationAuthorization: false)
-            // This check executable has no Location grant and never requests one.
-            #expect(!wifi.nameAccess)
-            wifi.powerOn = true
-            wifi.message = "Location access is required"
-            let rows = WiFiSection.feedback(wifi: wifi, systemMessage: "")
-            #expect(rows.contains { $0.text == "Location access is required" })
-            #expect(rows.contains { $0.action != nil && ($0.actionTitle == L("请求定位权限") || $0.actionTitle == L("打开系统设置")) },
-                   "A nonempty error must not remove the Location permission recovery action")
-            wifi.powerOn = false
-            #expect(!WiFiSection.feedback(wifi: wifi, systemMessage: "").contains { $0.actionTitle == L("请求定位权限") || $0.actionTitle == L("打开系统设置") },
-                   "Location access is not needed to display a powered-off Wi-Fi interface")
+            for status in [CLAuthorizationStatus.notDetermined, .denied, .restricted, .authorizedAlways] {
+                let location = LocationProbe()
+                location.status = status
+                let wifi = WiFiControl(location: location, observesLocationAuthorization: false)
+                var settings = 0
+                wifi.powerOn = true
+                // An in-flight scan cannot hide a newly revoked permission.
+                wifi.busy = status == .denied
+                let feedback = WiFiSection.feedback(wifi: wifi, systemMessage: "System error", openLocationSettings: { settings += 1 })
+                #expect(feedback.first?.text == "System error")
+                let actions = feedback.filter { $0.action != nil }
+                #expect(wifi.canScan == (status == .authorizedAlways))
+                if status == .authorizedAlways {
+                    #expect(actions.isEmpty && wifi.nameAccess)
+                } else {
+                    let action = try #require(actions.count == 1 ? actions.first : nil)
+                    let ask = status == .notDetermined
+                    #expect(action.actionTitle == (ask ? L("允许定位…") : L("打开定位设置…")))
+                    action.action?()
+                    if ask { action.action?() }
+                    #expect(location.requests == (ask ? 1 : 0))
+                    #expect(settings == (ask ? 0 : 1))
+                    #expect(wifi.isRequestingLocation == ask)
+                }
+                wifi.powerOn = false
+                #expect(!wifi.canScan)
+                #expect(WiFiSection.feedback(wifi: wifi, systemMessage: "", openLocationSettings: {}).isEmpty)
+            }
         }
 
         @Test

@@ -47,7 +47,6 @@
 "隐藏其他" = "Hide Others";
 "显示全部" = "Show All";
 "Combo 设置" = "Combo Settings";
-"%@%@电量 %@ · %@ · 音量 %@" = "%@%@Battery %@ · %@ · Volume %@";
 "演示 · " = "Demo · ";
 "系统图标尚未确认恢复" = "System icons have not been confirmed restored";
 "取消退出并手动检查" = "Cancel Quit and Check Manually";
@@ -65,10 +64,7 @@
 "连接类型不确定" = "Connection Type Unknown";
 "低安全性：此网络支持旧式加密。" = "Weak Security: this network supports legacy encryption.";
 "开放网络：无线连接未加密。" = "Open Network: the wireless connection is not encrypted.";
-"请允许定位以显示附近网络；授权后会自动查找。" = "Allow Location access to show nearby networks. Searching will start automatically after access is granted.";
-"无法读取网络名称。请在系统设置中允许 Combo 使用定位，或打开 Wi‑Fi 设置。" = "Could not read network names. Allow Combo to use Location Services in System Settings, or open Wi-Fi settings.";
 "正在查找网络…" = "Searching for Networks…";
-"未发现可显示的网络；可在系统 Wi‑Fi 设置中查看。" = "No networks could be displayed. Check system Wi-Fi settings.";
 "查找网络失败：%@" = "Network search failed: %@";
 "输出设备不可用" = "Output Device Unavailable";
 "未知输出设备" = "Unknown Output Device";
@@ -108,7 +104,6 @@
 "耳机未确认切换，请重试或在声音设置中检查。" = "The headphones did not confirm the change. Try again or check Sound settings.";
 "耳机控制暂不可用。" = "Headphone controls are currently unavailable.";
 "确认超时，请刷新或在声音设置中检查。" = "Confirmation timed out. Refresh or check Sound settings.";
-"%@电量 %@，%@，音量 %@" = "%@Battery %@, %@, Volume %@";
 "正在请求临时解除充电上限…" = "Requesting Temporary Removal of the Charge Limit…";
 "电池状态已变化，本次未执行。请重新检查或打开电池设置。" = "Battery status changed; no action was performed. Check again or open Battery settings.";
 "未能确认操作结果，系统状态可能已改变。请在电池设置中检查。" = "Could not confirm the result; system state may have changed. Check Battery settings.";
@@ -132,7 +127,6 @@
 "轻一点的菜单栏，清楚一点的状态。" = "A lighter menu bar. A clearer view of your status.";
 "状态，合而为一" = "Your Status, Together";
 "为 MacBook 而设计" = "Designed for MacBook";
-"恢复显示偏好？" = "Reset Display Preferences?";
 "取消" = "Cancel";
 "恢复" = "Reset";
 "上次可能未恢复系统图标" = "System icons may not have been restored last time";
@@ -141,12 +135,10 @@
 "请检查三枚系统图标；Combo 只能在读到原始状态时尝试恢复。" = "Check the three system icons. Combo can only attempt restoration when the original states have been recorded.";
 "外观模式" = "Appearance";
 "跟随系统时，Combo 会随 macOS 的外观设置切换。" = "When following the system, Combo switches with macOS appearance settings.";
-"效果预览" = "Preview";
 "示例数据 · 不改变系统状态" = "Sample Data · No System Changes";
 "实时预览" = "Live Preview";
-"播放时显示音柱" = "Show Bars During Playback";
 "固定循环，不录制声音，也不跟随音乐节奏。" = "A fixed loop. No audio recording or beat detection.";
-"系统已开启 · 静态音柱" = "Enabled in System · Static Bars";
+"macOS 已开启“减少动态效果”，播放时音柱保持静止。" = "Reduce Motion is on in macOS. Playback bars stay still.";
 "跟随系统设置" = "Follow System Settings";
 "语言" = "Language";
 "跟随系统时，按系统语言偏好选择简体中文或英文。更改立即生效。" = "Follow System selects Simplified Chinese or English from your system language preferences. Changes take effect immediately.";
@@ -205,19 +197,13 @@
 "，电量 %lld%%" = ", Battery %lld%%";
 "打开系统 Wi‑Fi 设置，由你选择连接" = "Open system Wi-Fi settings to choose a connection";
 "在系统 Wi‑Fi 设置中连接此手机" = "Connect to This Phone in System Wi-Fi Settings";
-"正在处理 Wi‑Fi 操作" = "Processing Wi-Fi Operation";
-"未连接或网络名称暂不可用" = "Not Connected or Network Name Unavailable";
-"允许定位后显示网络名称" = "Allow Location Access to Show Network Names";
-"请求定位权限" = "Request Location Access";
 "系统设置 → 隐私与安全性 → 定位服务 → Combo" = "System Settings → Privacy & Security → Location Services → Combo";
-"打开系统设置" = "Open System Settings";
-"已知网络" = "Known Networks";
+"打开蓝牙权限设置…" = "Open Bluetooth Privacy Settings…";
+"已知网络" = "Known network";
 "未发现其他网络" = "No Other Networks Found";
-"点击“查找网络”获取列表" = "Click Search Networks to Get the List";
 "附近网络" = "Nearby Networks";
 "其他网络" = "Other Networks";
 "刷新网络" = "Refresh Networks";
-"查找网络" = "Search Networks";
 "默认路径：%@" = "Default Route: %@";
 "暂时无法区分已知网络。" = "Known networks cannot be distinguished right now.";
 "Wi‑Fi 已关闭" = "Wi-Fi Off";
@@ -232,8 +218,6 @@
 "信号 %lld 格" = "Signal bars: %lld";
 "信号未知" = "Signal Unknown";
 "Wi‑Fi 不可用" = "Wi-Fi Unavailable";
-"未连接或名称不可用" = "Not Connected or Name Unavailable";
-"允许定位以显示名称" = "Allow Location Access to Show the Name";
 "部分演示" = "Partial Demo";
 "设置" = "Settings";
 "演示数据" = "Demo Data";
@@ -251,7 +235,6 @@
 "开" = "On";
 "关" = "Off";
 "返回本机状态" = "Return to Live Status";
-"耗电应用" = "Energy-Using Apps";
 "音量" = "Volume";
 "取消静音" = "Unmute";
 "输出" = "Output";
@@ -262,7 +245,7 @@
 "已展开" = "Expanded";
 "已收起" = "Collapsed";
 "允许蓝牙后可查看耳机电量与聆听模式；音量控制仍可使用。" = "Allow Bluetooth access to view headphone battery and listening modes. Volume controls remain available.";
-"请求蓝牙权限" = "Request Bluetooth Access";
+"允许蓝牙…" = "Allow Bluetooth…";
 "系统设置 → 隐私与安全性 → 蓝牙 → Combo" = "System Settings → Privacy & Security → Bluetooth → Combo";
 "耳机控制暂不可用" = "Headphone Controls Unavailable";
 "正在读取耳机状态…" = "Reading Headphone Status…";
@@ -276,10 +259,9 @@
 "未选中" = "Not Selected";
 "浅色" = "Light";
 "深色" = "Dark";
-"高耗能应用" = "Apps Using Significant Energy";
+"高耗能应用" = "High Energy Use";
 "正在获取能耗信息…" = "Retrieving Energy Information…";
 "暂时无法获取能耗信息" = "Energy Information Currently Unavailable";
-"没有使用大量能耗的 App" = "No Apps Using Significant Energy";
 "立即充满电" = "Charge to Full Now";
 "正在检查充电状态" = "Checking Charging Status";
 "临时解除手动充电上限；恢复由 macOS 管理，退出 Combo 不会取消。" = "Temporarily override the manual charge limit. macOS manages restoration; quitting Combo does not cancel it.";
@@ -293,13 +275,9 @@
 "一个图标，查看 Wi‑Fi 和声音" = "Wi-Fi and Sound in One Icon";
 "打开菜单栏设置" = "Open Menu Bar Settings";
 "系统设置 → %@" = "System Settings → %@";
-"它只占菜单栏右上角的一个位置：点一下打开面板，再点一下收起。" = "It takes one spot at the right of the menu bar: click to open the panel, click again to close it.";
 "点这里" = "Click here";
 "点这里打开面板" = "Click here to open the panel";
-"菜单栏中其余图标仅作示意，实际排列由系统决定。" = "Other menu bar icons are illustrative; macOS decides the actual order.";
-"菜单栏示意：Combo 图标位于系统图标右侧。" = "Menu bar illustration: the Combo icon sits to the right of the system icons.";
-"点一下菜单栏里的 Combo 图标试试。" = "Click the Combo icon in the menu bar.";
-"找不到图标时，可以按住 Command 拖动调整它在菜单栏中的位置。" = "If you cannot find it, hold Command and drag to rearrange menu bar items.";
+"点按菜单栏里的 Combo 图标，打开面板。" = "Click the Combo icon in the menu bar to open the panel.";
 "面板已打开。再点一次图标可以收起。" = "The panel is open. Click the icon again to close it.";
 "继续" = "Continue";
 "，" = ", ";
@@ -352,7 +330,6 @@
 "%@ · 三合一预览版" = "%@ · Three-in-One Preview";
 
 
-"更多" = "More";
 "充电上限" = "Charge limit";
 "当前上限" = "Current limit";
 "能耗模式" = "Energy mode";
@@ -363,21 +340,15 @@
 "低电量模式" = "Low Power Mode";
 "信号" = "Signal";
 "安全性" = "Security";
-"默认路径" = "Default route";
 "开放" = "Open";
-"名称不可用" = "Name unavailable";
 "未连接" = "Not connected";
-"电池设置…" = "Battery settings…";
 "临时解除手动上限。恢复由 macOS 管理，退出 Combo 不会取消。" = "Temporarily bypass the manual charge limit. macOS manages its restoration; quitting Combo does not cancel it.";
 "更改需要管理员授权。" = "Changes require administrator authorization.";
 "充电上限与能耗模式说明" = "About charge limits and energy modes";
-"本机没有可读取的内置电池。" = "No readable internal battery on this Mac.";
-"当前系统无法提供此操作。" = "This operation is unavailable on this system.";
+"立即充满电暂不可用，请查看电池设置。" = "Charge to Full Now is unavailable. Check Battery settings.";
 "正在检查充电状态…" = "Checking charge status…";
 "无法读取充电上限，立即充满电不可用。" = "Cannot read the charge limit. Charge to Full Now is unavailable.";
-"打开 Wi‑Fi 后可查看网络。" = "Turn on Wi-Fi to see networks.";
 "当前系统未提供 Wi‑Fi 接口。" = "This system reports no Wi-Fi interface.";
-"需要定位权限才能读取网络名称和附近网络。" = "Location access is required to read network names and nearby networks.";
 "打开声音设置…" = "Open Sound settings…";
 "当前设备不支持此设置。" = "This device does not support this setting.";
 "允许定位后可查找附近网络" = "Allow Location access to find nearby networks";
@@ -430,24 +401,18 @@
 "音量与播放" = "Volume & playback";
 "显示模式" = "Display mode";
 "菜单栏图标" = "Menu bar icon";
-"预览 %lld 种效果" = "Preview %lld effects";
-"恢复显示偏好…" = "Reset display preferences…";
 "电池设置" = "Battery settings";
-"动态效果跟随 macOS“减少动态效果”设置。" = "Motion follows the macOS Reduce Motion setting.";
 "系统连接" = "System connections";
 "连接和开关由 macOS 管理" = "Connections and Wi-Fi power are managed by macOS";
 "系统设置" = "System Settings";
-"声音输出" = "Sound output";
 "使用引导" = "Getting started";
-"当前状态" = "Current state";
 "实际大小" = "Actual size";
 "菜单栏实际大小" = "Actual menu bar size";
 "返回外观" = "Back to Appearance";
 "变体" = "Variant";
 "效果分组" = "Effect groups";
 "可预览未连接的设备；预览不改变菜单栏状态。" = "Preview devices without connecting them. Previews do not change the menu bar.";
-"%@，%lld 种效果" = "%@, %lld effects";
-"电量 %@ · %@ · 音量 %@" = "Battery %@ · %@ · Volume %@";
+"%@，%lld 种状态" = "%@, %lld states";
 "Wi-Fi 正常" = "Wi-Fi active";
 "无可用网络路径" = "No available network path";
 "等待识别" = "Waiting for status";
@@ -518,7 +483,7 @@
 
 "固定节奏，不录音" = "Fixed rhythm, no recording";
 
-"%lld 种" = "%lld effects";
+"%lld 种" = "%lld states";
 "Wi-Fi 连接" = "Wi-Fi connection";
 "无线接口已关闭" = "Wireless interface is off";
 "没有可用网络路径" = "No available network path";
@@ -564,7 +529,6 @@
 "中央临时显示音量；播放中也会切回音量点，约 2 秒后恢复。此处定格展示。" = "The center briefly shows volume, with dots replacing playback bars for about two seconds. This preview holds the hint still.";
 "调整到静音或 0 时，中央临时显示 0，底部显示静音符号。此处定格展示。" = "When muted or set to 0, the center briefly shows 0 and the bottom shows mute. This preview holds the hint still.";
 "音量值未知时，中央与底部均显示短横线。此处定格展示提示。" = "When volume is unknown, the center and bottom show a dash. This preview holds the hint still.";
-"隐藏系统图标与其他说明，统一在“设置 → 关于”中查看。" = "For hiding system icons and other help, open Settings → About.";
 "示例音量 25%；底部亮起 1 个圆点。" = "This sample is 25% volume. 1 dot lights up at the bottom.";
 "示例音量 50%；底部亮起 2 个圆点。" = "This sample is 50% volume. 2 dots light up at the bottom.";
 "示例音量 75%；底部亮起 3 个圆点。" = "This sample is 75% volume. 3 dots light up at the bottom.";
@@ -578,7 +542,6 @@
 
 "最大容量" = "Maximum Capacity";
 
-"使用大量能源的 App" = "Apps Using Significant Energy";
 
 "左耳" = "Left";
 
@@ -588,14 +551,11 @@
 
 "Wi‑Fi 设置" = "Wi‑Fi Settings";
 
-"连接与开关由 macOS 管理。" = "Connections and Wi-Fi power are managed by macOS.";
 
 "输出设备" = "Output Devices";
 "菜单栏右上角" = "Right of the menu bar";
 "找不到菜单栏图标？" = "Cannot find the menu bar icon?";
 "面板已收起，随时可以再次打开" = "The panel is closed. Open it again anytime.";
-"准备好后，点击「开始使用」结束引导。" = "When you are ready, click Get Started to finish the guide.";
-"面板会从图标下方展开。" = "The panel opens below the icon.";
 
 "设备" = "Device";
 
@@ -656,3 +616,29 @@
 "连接中使用原有 Wi-Fi 放大与脉冲，连接完成后恢复当前中央内容。" = "Connecting uses the existing Wi-Fi enlargement and pulse; the current central content returns when it completes.";
 
 "音频输出已切换为%@，" = "Audio output switched to %@, ";
+"Wi‑Fi 已开启" = "Wi-Fi On";
+"当前使用有线网络" = "Using Ethernet";
+"正在使用 Wi‑Fi" = "Using Wi-Fi";
+"允许定位…" = "Allow Location Access…";
+"允许定位后，可查看网络名称和附近网络。" = "Allow location access to see network names and nearby networks.";
+"打开定位设置…" = "Open Location Settings…";
+"当前没有高耗能应用" = "No apps are using significant energy.";
+"打开活动监视器" = "Open Activity Monitor";
+"恢复默认显示设置…" = "Restore Display Defaults…";
+"恢复默认显示设置？" = "Restore Display Defaults?";
+"将开启播放动效。其他偏好保持不变。" = "This turns on playback animation. Other preferences stay the same.";
+"播放时显示动态音柱" = "Animate bars during playback";
+"图标含义" = "Icon Guide";
+"我的当前状态" = "My Current Status";
+"已接入电源" = "Power connected";
+"已断开电源" = "Power disconnected";
+"外圈" = "Ring";
+"中央" = "Center";
+"底部" = "Bottom";
+"音柱表示正在播放" = "Bars indicate playback";
+"音量圆点" = "Volume dots";
+"音量不可用" = "Volume unavailable";
+"按住 Command 拖动图标，可以调整它在菜单栏中的位置。" = "Hold Command and drag the icon to move it in the menu bar.";
+"如需隐藏系统图标，请查看“设置 → 关于”。" = "To hide system icons, go to Settings → About.";
+"图标仅作示意，实际排列由系统决定。" = "This is an example. macOS determines the actual order.";
+"菜单栏右上角的 Combo 图标，实际位置由系统决定。" = "The Combo icon is at the top right of the menu bar. Its position is determined by macOS.";

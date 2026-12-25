@@ -12,10 +12,11 @@ extension IntegrationTests {
             defer { store.stop() }
             let delegate = AppDelegate(store: store)
             for (language, titles) in [
-                (AppLanguage.simplifiedChinese, ["电池", "音量", "Wi‑Fi", "设置…", "退出 Combo"]),
-                (AppLanguage.english, ["Battery", "Volume", "Wi‑Fi", "Settings…", "Quit Combo"])
+                (AppLanguage.simplifiedChinese, ["电池", "声音", "Wi‑Fi", "设置…", "退出 Combo"]),
+                (AppLanguage.english, ["Battery", "Sound", "Wi‑Fi", "Settings…", "Quit Combo"])
             ] {
                 Localization.shared.selection = language
+                store.battery.hasInternalBattery = true
                 let menu = delegate.makeStatusMenu()
                 let items = menu.items.filter { !$0.isSeparatorItem }
                 try #require(items.count == 5)
@@ -27,11 +28,23 @@ extension IntegrationTests {
                 #expect(items[3].keyEquivalent == "," && items[3].keyEquivalentModifierMask == .command)
                 #expect(items[4].action == #selector(NSApplication.terminate(_:)) && items[4].target === NSApp)
                 #expect(items[4].keyEquivalent == "q" && items[4].keyEquivalentModifierMask == .command)
-                var openings = 0
-                delegate.installSettingsAction { openings += 1 }
-                menu.performActionForItem(at: 4)
-                #expect(openings == 1)
+                store.battery.hasInternalBattery = false
+                #expect(delegate.makeStatusMenu().items.filter { !$0.isSeparatorItem }.map(\.title) == Array(titles.dropFirst()))
             }
+        }
+
+        @Test
+        @MainActor
+        func testStatusMenuInvokesSettings() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            let delegate = AppDelegate(store: store)
+            var openings = 0
+            delegate.installSettingsAction { openings += 1 }
+            let menu = delegate.makeStatusMenu()
+            let index = try #require(menu.items.firstIndex { $0.action == #selector(AppDelegate.openSettings) })
+            menu.performActionForItem(at: index)
+            #expect(openings == 1)
         }
 
         @Test
@@ -41,6 +54,7 @@ extension IntegrationTests {
             defer { fixture.cleanUp() }
             let delegate = try await fixture.makeDelegate()
             delegate.store.reduceMotion = true
+            delegate.store.battery.hasInternalBattery = true
             let menu = delegate.makeStatusMenu()
             for (index, section) in [PanelSection.battery, .sound, .wifi].enumerated() {
                 menu.performActionForItem(at: index)

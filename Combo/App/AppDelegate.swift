@@ -38,7 +38,7 @@ final class ComboPanel: NSPanel {
     private var pointerChange: AnyCancellable?
     private var detailChange: AnyCancellable?
     private var escapeMonitor: Any?
-    private var revealTask: Task<Void, Never>?
+    private var panelAnimation: Task<Void, Never>?
     var settings: NSWindow?
     private var settingsAction: (() -> Void)?
     private var settingsRequested = false
@@ -154,7 +154,7 @@ final class ComboPanel: NSPanel {
         status.button?.image = image
         let highlight = panelHighlight.value(at: now)
         status.button?.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.22 * highlight).cgColor
-        let description = L("\(store.scene == .live ? "" : L("演示 · "))\(s.centerHintText)电量 \(s.batteryText) · \(LKey(s.network)) · 音量 \(s.volumeText)")
+        let description = (store.scene == .live ? "" : L("演示 · ")) + s.statusDescription
         if status.button?.toolTip != description {
             status.button?.toolTip = description
             status.button?.setAccessibilityLabel(description)
@@ -173,8 +173,8 @@ final class ComboPanel: NSPanel {
 
     func makeStatusMenu() -> NSMenu {
         let menu = NSMenu()
-        for (section, title) in [(PanelSection.battery, L("电池")), (.sound, L("音量")), (.wifi, L("Wi‑Fi"))] {
-            let item = menu.addItem(withTitle: title, action: #selector(openStatusDetail(_:)), keyEquivalent: "")
+        for section in [PanelSection.battery, .sound, .wifi] where section != .battery || store.battery.showsBattery {
+            let item = menu.addItem(withTitle: section.title, action: #selector(openStatusDetail(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = section.rawValue
         }
@@ -194,34 +194,40 @@ final class ComboPanel: NSPanel {
         panel?.makeKeyAndOrderFront(nil)
     }
 
+    private var statusAnchor: NSRect? {
+        guard let button = status?.button, let window = button.window, window.frame.height > 0 else { return nil }
+        return window.convertToScreen(button.convert(button.bounds, to: nil))
+    }
+
+    private func panelFrame(in visible: NSRect, height: CGFloat) -> NSRect {
+        menuBarPanelFrame(anchor: statusAnchor, size: NSSize(width: PanelView.width, height: height), visible: visible)
+    }
+
     @objc func togglePanel() {
         if store.panelVisible { closePanel() }
         else if let screen = status.button?.window?.screen ?? NSScreen.main {
             store.refresh()
             let visible = screen.visibleFrame
             // Reuse the measured height so opening does not resize the surface mid-flight.
-            let height = min(overviewHeight > 0 ? overviewHeight : 500, visible.height - 16)
-            let frame = NSRect(x: visible.maxX - PanelView.width - 12, y: visible.maxY - height - 8,
-                               width: PanelView.width, height: height)
+            let frame = panelFrame(in: visible, height: overviewHeight > 0 ? overviewHeight : 500)
             panelTargetFrame = nil
             revealing = true
-            revealTask?.cancel()
+            panelAnimation?.cancel()
+            panelAnimation = nil
             // Reverse a closing panel in place, preserving its live frame, alpha and card state.
             if let window = panel, window.isVisible {
                 store.panelVisible = true
                 startPanelDismissalMonitoring()
-                store.panelRevealed = true
-                revealTask = Task { @MainActor [weak self, weak window] in
+                panelAnimation = Task { @MainActor [weak self, weak window] in
                     guard let self, let window else { return }
                     await self.runPanelReveal(window, to: frame)
                 }
                 return
             }
             store.panelExpanded = false
-            store.panelRevealed = false
             overviewHeight = 0
             let showSettings = { [weak self] in _ = self?.openSettings() }
-            let view = PanelView(store: store, showSettings: showSettings, maxHeight: visible.height - 16,
+            let view = PanelView(store: store, showSettings: showSettings, maxHeight: frame.maxY - visible.minY - 8,
                                  reportHeight: { [weak self] value in self?.updatePanelHeight(value) })
             let window = panel ?? ComboPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             window.appearance = selectedAppearance
@@ -237,7 +243,7 @@ final class ComboPanel: NSPanel {
             window.level = .floating
             window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
             panel = window
-            // A fully closed window rests offscreen; restore its anchor before measuring.
+            // The user may have moved the status item since the last opening.
             window.setFrame(frame, display: false)
             window.alphaValue = 0
             window.makeKeyAndOrderFront(nil)
@@ -251,20 +257,15 @@ final class ComboPanel: NSPanel {
         guard value.isFinite, value > 0 else { return }
         let hadMeasurement = overviewHeight > 0
         overviewHeight = ceil(value)
-        if revealing && !store.panelRevealed, let window = panel, window.isVisible, store.panelVisible {
-            revealTask?.cancel()
-            revealTask = Task { @MainActor [weak self, weak window] in
+        if revealing && panelAnimation == nil, let window = panel, window.isVisible, store.panelVisible {
+            panelAnimation = Task { @MainActor [weak self, weak window] in
                 guard !Task.isCancelled, let self, let window, self.panel === window, window.isVisible,
                       let screen = window.screen else { return }
                 // Start only after SwiftUI reports the content's actual height.
-                let visible = screen.visibleFrame
-                let height = min(self.overviewHeight, visible.height - 16)
-                let target = NSRect(x: visible.maxX - PanelView.width - 12, y: visible.maxY - height - 8,
-                                    width: PanelView.width, height: height)
+                let target = self.panelFrame(in: screen.visibleFrame, height: self.overviewHeight)
                 var start = target
-                if !self.store.reduceMotion { start.origin.x += Motion.panelOffset }
+                if !self.store.reduceMotion { start.origin.y += Motion.panelOffset }
                 window.setFrame(start, display: false)
-                self.store.panelRevealed = true
                 await self.runPanelReveal(window, to: target)
             }
             return
@@ -274,9 +275,7 @@ final class ComboPanel: NSPanel {
     private func updatePanelFrame(animated: Bool = false) {
         guard store.panelVisible, !revealing else { return }
         guard let panel, let screen = panel.screen else { return }
-        let visible = screen.visibleFrame
-        let height = min(max(1, overviewHeight > 0 ? overviewHeight : panel.frame.height), max(1, visible.height - 16))
-        let frame = NSRect(x: visible.maxX - PanelView.width - 12, y: visible.maxY - height - 8, width: PanelView.width, height: height)
+        let frame = panelFrame(in: screen.visibleFrame, height: overviewHeight > 0 ? overviewHeight : panel.frame.height)
         let growth = abs(panel.frame.height - frame.height)
         guard panelTargetFrame != frame else { return }
         panelTargetFrame = frame
@@ -308,7 +307,7 @@ final class ComboPanel: NSPanel {
         guard let button = status.button, let anchorWindow = button.window,
               let screen = anchorWindow.screen ?? NSScreen.main else { return }
         // 状态栏窗口落位前 frame 高度为 0，此时窗口内坐标还换不成屏幕坐标。
-        guard anchorWindow.frame.height > 0 else {
+        guard let anchor = statusAnchor else {
             guard attempt < 20 else { return }
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(250))
@@ -317,7 +316,6 @@ final class ComboPanel: NSPanel {
             }
             return
         }
-        let anchor = anchorWindow.convertToScreen(button.convert(button.bounds, to: nil))
         let size = NSSize(width: 240, height: 68)
         let frame = NSRect(origin: calloutOrigin(anchor: anchor, size: size, visible: screen.visibleFrame), size: size)
         let pointer = pointerWindow ?? NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -354,6 +352,7 @@ final class ComboPanel: NSPanel {
 
     // Native animators retarget the current frame and alpha when opening reverses a close.
     private func runPanelReveal(_ window: NSWindow, to target: NSRect) async {
+        guard !Task.isCancelled else { return }
         await NSAnimationContext.runAnimationGroup { context in
             context.duration = store.reduceMotion ? Motion.reducedFade : Motion.panelReveal
             context.timingFunction = Motion.panelEase
@@ -436,31 +435,23 @@ final class ComboPanel: NSPanel {
     // Reduce Motion retains only the fade.
     private func closePanel() {
         stopPanelDismissalMonitoring()
-        revealTask?.cancel()
-        store.panelRevealed = false
+        panelAnimation?.cancel()
         store.panelSettingsFocusRequested = false
         store.panelVisible = false
         guard let panel else { store.detailSection = nil; return }
         revealing = true
-        // 整组往右扫出去：走过一个面板宽度，正好越过屏幕右缘，而不是原地溶解。
-        let travel = PanelView.width + Motion.panelOffset
-        var target = panel.frame
-        target.origin.x += travel
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = store.reduceMotion ? Motion.reducedFade : Motion.panelSweep
-            context.timingFunction = Motion.panelEase
-            panel.animator().alphaValue = 0
-            if !store.reduceMotion {
-                panel.animator().setFrame(target, display: true)
+        panelAnimation = Task { @MainActor [weak self] in
+            guard !Task.isCancelled, let self else { return }
+            await NSAnimationContext.runAnimationGroup { context in
+                context.duration = self.store.reduceMotion ? Motion.reducedFade : Motion.panelDismiss
+                context.timingFunction = Motion.panelEase
+                panel.animator().alphaValue = 0
             }
-        } completionHandler: { [weak self] in
-            Task { @MainActor in
-                guard let self, !self.store.panelVisible else { return }
-                self.revealing = false
-                panel.orderOut(nil)
-                self.store.detailSection = nil
-                self.store.panelExpanded = false
-            }
+            guard !Task.isCancelled, self.panel === panel else { return }
+            revealing = false
+            panel.orderOut(nil)
+            store.detailSection = nil
+            store.panelExpanded = false
         }
     }
     func installSettingsAction(_ action: @escaping () -> Void) {
@@ -618,7 +609,7 @@ final class ComboPanel: NSPanel {
         settingsRequested = false
         returnToPanelAfterSettings = false
         settingsClose?.cancel()
-        revealTask?.cancel()
+        panelAnimation?.cancel()
         if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor); self.escapeMonitor = nil }
         stopPanelDismissalMonitoring()
         if let activationObserver {

@@ -82,24 +82,14 @@ struct WiFiSection: View {
     @ObservedObject private var localization = Localization.shared
     @ObservedObject var wifi: WiFiControl
     let hotspots: HotspotControl
-    let connection: String
+    let route: String
     let active: Bool
     let systemMessage: String
     let openSettings: () -> Void
+    let openLocationSettings: () -> Void
     @Environment(\.comboPalette) private var palette
     private var known: [WiFiChoice] { wifi.networks.filter { !wifi.isConnected($0) && wifi.knownNames?.contains($0.name) == true } }
     private var others: [WiFiChoice] { wifi.networks.filter { !wifi.isConnected($0) && wifi.knownNames?.contains($0.name) != true } }
-    private var name: String {
-        if wifi.powerOn == false { return L("Wi‑Fi 已关闭") }
-        if wifi.powerOn == nil { return L("Wi‑Fi 不可用") }
-        return wifi.currentSSID ?? (wifi.nameAccess ? L("未连接或网络名称暂不可用") : L("名称不可用"))
-    }
-    private var status: String {
-        if wifi.powerOn == false { return L("打开 Wi‑Fi 后可查看网络。") }
-        if wifi.powerOn == nil { return L("当前系统未提供 Wi‑Fi 接口。") }
-        if !wifi.nameAccess { return L("允许定位后显示网络名称") }
-        return wifi.currentSSID == nil ? L("未连接") : L("已连接")
-    }
     private var security: String {
         switch wifi.currentSecurity {
         case .wpa3Personal, .wpa3Enterprise: "WPA3"
@@ -114,17 +104,15 @@ struct WiFiSection: View {
         }
     }
     var body: some View {
+        let summary = wifi.summary(route: route)
         VStack(alignment: .leading, spacing: PanelGeometry.groupSpacing) {
             HStack(spacing: 13) {
                 CategoryIcon(symbol: "wifi", color: palette.iconBlue, size: 44)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(name).font(.system(size: 24, weight: .semibold)).tracking(-0.48)
-                        .lineLimit(2).minimumScaleFactor(0.8).help(name)
-                    HStack(spacing: 6) {
-                        if wifi.powerOn == true && wifi.currentSSID != nil {
-                            Circle().fill(palette.toggle).frame(width: 6, height: 6).accessibilityHidden(true)
-                        }
-                        Text(status).font(.system(size: 12))
+                    Text(summary.title).font(.system(size: 24, weight: .semibold)).tracking(-0.48)
+                        .lineLimit(2).minimumScaleFactor(0.8).help(summary.title)
+                    if let detail = summary.detail {
+                        Text(detail).font(.system(size: 12))
                     }
                     if wifi.currentSSID != nil {
                         Text(security + " · " + L("信号") + " " + (WiFiChoice.signalLevel(wifi.currentRSSI).map { "\($0)/3" } ?? "—"))
@@ -134,36 +122,39 @@ struct WiFiSection: View {
             }.frame(minHeight: 66).accessibilityElement(children: .combine)
             situation
             if wifi.powerOn == true {
-                VStack(alignment: .leading, spacing: 7) {
-                    HStack {
-                        Text(L("附近网络")).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedText)
-                        Spacer()
-                        Button(wifi.hasScanned ? L("刷新网络") : L("查找网络")) { wifi.scan() }
-                            .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(palette.accent).disabled(wifi.busy)
-                    }
-                    ForEach(known + others) { networkRow($0) }
-                    if known.isEmpty && others.isEmpty {
-                        Text(wifi.hasScanned ? L("未发现其他网络") : L("点击“查找网络”获取列表"))
-                            .font(.system(size: 11)).foregroundStyle(palette.mutedText).padding(.vertical, 6)
-                    }
-                    if wifi.hasScanned && wifi.knownNames == nil {
-                        Text(L("暂时无法区分已知网络。")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                    }
+                if wifi.nameAccess && !wifi.scanFailed {
+                    VStack(alignment: .leading, spacing: 7) {
+                        HStack(spacing: 6) {
+                            Text(L("附近网络")).fontWeight(.medium)
+                            Spacer(minLength: 0)
+                            Button(action: openSettings) {
+                                Label(L("在系统设置中连接"), systemImage: "arrow.up.right").labelStyle(.trailingIcon)
+                            }.buttonStyle(.plain).foregroundStyle(palette.accent).pointerStyle(.link)
+                            Button(L("刷新网络"), systemImage: "arrow.clockwise") { wifi.scan() }
+                                .labelStyle(.iconOnly).buttonStyle(PanelIconButtonStyle(size: CGSize(width: 28, height: 28)))
+                                .disabled(wifi.busy).help(L("刷新网络"))
+                        }
+                        ForEach(known + others) { networkRow($0) }
+                        if wifi.hasScanned && !wifi.busy {
+                            if known.isEmpty && others.isEmpty {
+                                Text(L("未发现其他网络")).padding(.vertical, 6)
+                            } else if wifi.knownNames == nil {
+                                Text(L("暂时无法区分已知网络。"))
+                            }
+                        }
+                    }.font(.system(size: 11)).foregroundStyle(palette.mutedText)
                 }
                 PersonalHotspotSection(control: hotspots, openSettings: openSettings)
             }
-            VStack(alignment: .leading, spacing: 11) {
+            if !wifi.canScan || wifi.scanFailed {
                 DetailFooter(title: L("Wi‑Fi 设置"), action: openSettings)
-                Text(L("连接与开关由 macOS 管理。")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                if !wifi.nameAccess {
-                    Text(L("系统设置 → 隐私与安全性 → 定位服务 → Combo")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                }
-                DetailMore { Text(L("默认路径") + " · " + connection) }
             }
+        }
+        .task(id: active && wifi.canScan) {
+            if active && wifi.canScan { wifi.scan() }
         }
         .task(id: active) {
             guard active else { return }
-            wifi.scan(requestAccess: false)
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(10)) } catch { return }
                 if !wifi.busy { wifi.refresh() }
@@ -171,33 +162,30 @@ struct WiFiSection: View {
         }
     }
     @ViewBuilder private var situation: some View {
-        let rows = Self.feedback(wifi: wifi, systemMessage: systemMessage)
+        let rows = Self.feedback(wifi: wifi, systemMessage: systemMessage, openLocationSettings: openLocationSettings)
         ForEach(rows.indices, id: \.self) { rows[$0] }
     }
     /// Operation results and permission recovery remain visible independently.
-    static func feedback(wifi: WiFiControl, systemMessage: String) -> [DetailSituation] {
+    static func feedback(wifi: WiFiControl, systemMessage: String, openLocationSettings: @escaping () -> Void) -> [DetailSituation] {
         var rows: [DetailSituation] = []
         if !systemMessage.isEmpty {
             rows.append(DetailSituation(text: systemMessage, warning: true))
         }
-        if wifi.busy {
-            rows.append(DetailSituation(text: wifi.message.isEmpty ? L("正在处理 Wi‑Fi 操作") : wifi.message.string, busy: true))
-            return rows
-        }
-        if !wifi.message.isEmpty {
-            rows.append(DetailSituation(text: wifi.message.string, warning: wifi.scanFailed,
-                                        actionTitle: wifi.scanFailed ? L("重试") : nil, action: wifi.scanFailed ? { wifi.scan() } : nil))
-        } else if wifi.powerOn == nil {
+        if wifi.powerOn == nil {
             rows.append(DetailSituation(text: L("当前系统未提供 Wi‑Fi 接口。")))
+        }
+        guard wifi.powerOn == true else { return rows }
+        if !wifi.nameAccess {
+            let ask = wifi.locationAuthorizationStatus == .notDetermined
+            rows.append(DetailSituation(text: L("允许定位后，可查看网络名称和附近网络。"),
+                                        actionTitle: ask ? L("允许定位…") : L("打开定位设置…"),
+                                        action: ask ? wifi.requestLocationAccess : openLocationSettings))
+        } else if wifi.busy {
+            rows.append(DetailSituation(text: L("正在查找网络…"), busy: true))
+        } else if wifi.scanFailed {
+            rows.append(DetailSituation(text: wifi.scanError.string, warning: true, actionTitle: L("重试"), action: wifi.scan))
         } else if let warning = WiFiChoice.warning(for: wifi.currentSecurity) {
             rows.append(DetailSituation(text: warning, warning: true))
-        }
-        if wifi.powerOn == true && !wifi.nameAccess {
-            rows.append(DetailSituation(text: L("需要定位权限才能读取网络名称和附近网络。"),
-                                        actionTitle: wifi.locationAuthorizationStatus == .notDetermined ? L("请求定位权限") : L("打开系统设置"), action: {
-                if wifi.locationAuthorizationStatus == .notDetermined { wifi.requestLocationAccess() }
-                else { NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/System Settings.app")) }
-            }))
         }
         return rows
     }
@@ -207,7 +195,7 @@ struct WiFiSection: View {
                 WiFiIcon(level: WiFiChoice.signalLevel(choice.network.rssiValue) ?? 0)
                     .frame(width: 23, height: 23).foregroundStyle(palette.mutedText).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(choice.name).font(.system(size: 12)).lineLimit(2).help(choice.name)
+                    Text(choice.name).font(.system(size: 12)).foregroundStyle(palette.primaryText).lineLimit(2).help(choice.name)
                     if wifi.knownNames?.contains(choice.name) == true {
                         Text(L("已知网络")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
                     }

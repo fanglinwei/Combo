@@ -89,7 +89,7 @@ enum IconRenderer {
             context.translateBy(x: -50, y: -54)
         }
         let peripheralScale = frame.reduced ? 1 : 0.05 + 0.95 * frame.peripheral
-        beginLayer(scale: 1, opacity: frame.ringOpacity)
+        beginLayer(scale: 1, opacity: s.showsBattery ? frame.ringOpacity : 0)
         func ring(_ end: Double, _ color: NSColor) {
             // Leave space for the bolt and round caps without clipping their ends.
             if s.charging {
@@ -151,14 +151,15 @@ enum IconRenderer {
         else {
             let offsets = [0.0, 0.35, 0.65, 0.15]
             let progress = bottomProgress ?? (bottom == .playing ? 1 : 0)
+            let radius = s.adjusting ? 4.1 : 3.4
             for (i, coordinate) in [(31.0,77.0),(43.0,82.0),(57.0,82.0),(69.0,77.0)].enumerated() {
                 let (x,y) = coordinate
                 let p = s.reducedMotion ? 0.3 : phase
                 let barHeight = 7 + 5.5*(1+sin(2 * .pi * (p+offsets[i])))
-                let height = 6.8 + (barHeight - 6.8) * progress
+                let height = 2 * radius + (barHeight - 2 * radius) * progress
                 let dotColor = i < (volumeDots(s.volume) ?? 0) ? fg : track
                 let color = dotColor.blended(withFraction: progress, of: fg) ?? fg
-                fillRound(x-3.4,y+3.4-height,6.8,height,3.4,color)
+                fillRound(x-radius, y+radius-height, 2*radius, height, radius, color)
             }
         }
         NSGraphicsContext.restoreGraphicsState()

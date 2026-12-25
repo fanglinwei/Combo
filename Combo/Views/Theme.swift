@@ -5,18 +5,14 @@ import AppKit
 enum Motion {
     /// 强 ease-out：用于"出现/消失"。首帧行程大、收尾快。
     static let out = CAMediaTimingFunction(controlPoints: 0.23, 1, 0.32, 1)
-    /// 面板进/出：out 首帧太冲，长行程看着是一闪而过。这条平缓得多，进出共用所以来去对称。
+    /// 面板开合共用曲线，让中途反向时的透明度变化更平缓。
     static let panelEase = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.2, 1)
 
-    // 时长（秒）。进慢出快是有意的：打开值得看，关闭不该等人。
-    static let panelReveal: TimeInterval = 0.3   // 面板滑入 + 淡入
-    static let panelSweep: TimeInterval = 0.4    // 收起：整组右扫一个面板宽，行程长所以比进场更慢
-    static let panelOffset: CGFloat = 12
-    static let cardOffset: CGFloat = 16
-    static let cardShow: TimeInterval = 0.2
-    static let cardStep: TimeInterval = 0.03     // 四张卡片的完整入场为 290ms
+    static let panelReveal: TimeInterval = 0.20
+    static let panelDismiss: TimeInterval = 0.14
+    static let panelOffset: CGFloat = 6
     static let detailResize: TimeInterval = 0.18  // 内容变化时的高度缓动，防止高度瞬跳
-    static let settingsResize: TimeInterval = 0.3 // 固定标题栏位置，内容高度无回弹收敛
+    static let settingsResize: TimeInterval = 0.22
     static let reducedFade: TimeInterval = 0.12   // 减弱动态：只淡入，不位移不缩放
 
     static func animation(_ duration: Double) -> Animation {
@@ -36,6 +32,7 @@ struct ComboPalette {
     var iconPurple: Color { themeColor(isDark ? 0x8963D3 : 0x7754C8) }
     var iconRed: Color { themeColor(isDark ? 0xD8424C : 0xD83B43) }
     var iconSlate: Color { themeColor(isDark ? 0x718098 : 0x627188) }
+    var warning: Color { themeColor(isDark ? 0xFFB35C : 0x984800) }
     var toggle: Color { themeColor(isDark ? 0x2DA54B : 0x248A3D) }
     let separator: Color
     var module: Color { .white.opacity(isDark ? 0.075 : 0.47) }
@@ -299,14 +296,21 @@ struct DetailSituation: View {
     var action: (() -> Void)?
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
             if busy { ProgressView().controlSize(.small) }
-            else { Image(systemName: warning ? "exclamationmark.triangle" : "info.circle").foregroundStyle(warning ? Color.orange : palette.mutedText) }
-            Text(text).font(.system(size: 11)).foregroundStyle(palette.mutedText).fixedSize(horizontal: false, vertical: true)
-            if let actionTitle, let action {
-                Spacer(minLength: 0)
-                Button(actionTitle, action: action).buttonStyle(PanelButtonStyle(prominent: true))
+            else {
+                Image(systemName: warning ? "exclamationmark.triangle" : "info.circle")
+                    .foregroundStyle(warning ? palette.warning : palette.mutedText).accessibilityHidden(true)
             }
+            let message = Text(text).font(.system(size: 11)).foregroundStyle(palette.mutedText)
+                .fixedSize(horizontal: false, vertical: true)
+            if let actionTitle, let action {
+                let button = Button(actionTitle, action: action).buttonStyle(PanelButtonStyle(prominent: true)).fixedSize()
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { message; Spacer(minLength: 0); button }
+                    VStack(alignment: .leading, spacing: 8) { message; button }
+                }
+            } else { message }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(12).modifier(DetailFloating())
             .transition(.opacity)
             .animation(Motion.animation(reduceMotion ? Motion.reducedFade : Motion.detailResize), value: text)
@@ -314,27 +318,6 @@ struct DetailSituation: View {
                 guard !value.isEmpty else { return }
                 AccessibilityNotification.Announcement(value).post()
             }
-    }
-}
-
-struct DetailMore<Content: View>: View {
-    @Environment(\.panelReduceMotion) private var reduceMotion
-    @Environment(\.comboPalette) private var palette
-    @State private var expanded = false
-    @ViewBuilder var content: Content
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Button {
-                withAnimation(reduceMotion ? nil : Motion.animation(0.16)) { expanded.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.right").rotationEffect(.degrees(expanded ? 90 : 0))
-                    Text(L("更多"))
-                }.font(.system(size: 12)).frame(minHeight: 28).contentShape(Rectangle())
-            }.buttonStyle(.plain).foregroundStyle(palette.mutedText)
-                .accessibilityValue(expanded ? L("已展开") : L("已收起"))
-            if expanded { content.font(.system(size: 11)).foregroundStyle(palette.mutedText) }
-        }
     }
 }
 
@@ -346,4 +329,14 @@ extension EnvironmentValues {
         get { self[PanelReduceMotionKey.self] }
         set { self[PanelReduceMotionKey.self] = newValue }
     }
+}
+
+struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 4) { configuration.title; configuration.icon.font(.system(size: 10, weight: .medium)) }
+    }
+}
+
+extension LabelStyle where Self == TrailingIconLabelStyle {
+    static var trailingIcon: Self { Self() }
 }
