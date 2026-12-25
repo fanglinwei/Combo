@@ -35,7 +35,7 @@ Combo is designed primarily for people who work on a MacBook and love listening 
 ### Combo in the macOS menu bar
 
 <p align="center">
-  <img src="docs/assets/combo-menu-bar-preview.gif" width="560" alt="Menu bar strip from Settings → Appearance → Preview, showing Wi-Fi in the center, battery around the edge, and animated playback bars below">
+  <img src="docs/assets/combo-menu-bar-preview.gif" width="560" alt="Menu bar strip from Settings → Appearance → Icon Guide, showing Wi-Fi in the center, battery around the edge, and animated playback bars below">
 </p>
 
 [Static preview](docs/assets/combo-menu-bar-preview.png)
@@ -62,12 +62,12 @@ These GIFs use the app's own icon renderer and demo data. See the [icon gallery]
 
 ## Features
 
-- **Status icon**: Battery around the edge, network or audio device in the center, and volume or playback below. Low battery turns red; charging turns green.
+- **Status icon**: Battery around the edge, network or audio device in the center, and volume or playback below. The ring turns red on low battery and green while charging. Macs without an internal battery hide the ring and battery controls.
 - **Battery**: Check charge, charging status, health, and any readable charging limit, or switch supported energy modes. While plugged in with charging paused by a manual limit, **Charge to Full Now** can temporarily lift that limit; macOS manages its restoration.
-- **Wi-Fi**: View the current network, nearby networks, signal strength, and security. Click a network or Personal Hotspot to open macOS Wi-Fi settings, where you connect and turn Wi-Fi on or off.
-- **Sound and AirPods**: Switch outputs, adjust volume, and mute. On supported Bluetooth devices, view battery rings for the device, earbuds, and case; supported AirPods also offer noise control modes. Device symbols are shared across the menu bar, battery rings, and output list, with a brief hint when the output changes. Find nearby AirPlay devices and connect through macOS Sound settings.
+- **Wi-Fi**: Check the active network path even without Location access. Allow Location to see network names, nearby networks, signal strength, and security in Wi-Fi details. Click a network or Personal Hotspot to open macOS Wi-Fi settings, where you connect and turn Wi-Fi on or off.
+- **Sound and AirPods**: Scroll through outputs with the trackpad and drag the slider to adjust volume. For supported Bluetooth devices, the overview shows battery rings and Sound details show percentages for the device, earbuds, and case. Supported AirPods also offer noise control modes. Device symbols are shared across the menu bar, battery rings, and output list, with a brief hint when the output changes. Find nearby AirPlay devices and connect through macOS Sound settings.
 - **Media controls**: View the track, artwork, and source app; use previous, play/pause, and next, or open the source app. The player must provide media information and the relevant controls to macOS.
-- **Personalization**: Light and dark appearances, English and Simplified Chinese, and launch at login. Playback bars follow a fixed loop; animations can be disabled and respect Reduce Motion. Appearance includes a live menu bar preview and a separate gallery of 51 icon effects with descriptions and variants.
+- **Personalization**: Light and dark appearances, English and Simplified Chinese, and launch at login. Playback bars follow a fixed loop; animations can be disabled and respect Reduce Motion. Open **Appearance → Icon Guide** to see what each part of your current icon means and explore 51 states.
 
 Some features depend on your device and macOS version. See [Compatibility](#compatibility) for support details and [Permissions and privacy](#permissions-and-privacy) for access details.
 
