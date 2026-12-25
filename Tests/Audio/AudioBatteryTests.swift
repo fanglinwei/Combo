@@ -78,6 +78,23 @@ struct AudioBatteryTests {
     }
 
     @Test @MainActor
+    func testTintedAppleTVKeepsInteriorDetail() throws {
+        let image = try #require(AppIcons.image(.audio(.appleTV), color: .black))
+        let data = try #require(image.tiffRepresentation)
+        let bitmap = try #require(NSBitmapImageRep(data: data))
+        let w = bitmap.pixelsWide, h = bitmap.pixelsHigh
+        var transparent = 0, solid = 0
+        for y in (h / 3)..<(h * 2 / 3) {
+            for x in (w / 3)..<(w * 2 / 3) {
+                let alpha = try #require(bitmap.colorAt(x: x, y: y)).alphaComponent
+                if alpha < 0.1 { transparent += 1 }
+                if alpha > 0.9 { solid += 1 }
+            }
+        }
+        #expect(transparent > 0 && solid > 0, "Menu bar tint must preserve the symbol’s cutouts")
+    }
+
+    @Test @MainActor
     func testFallbackAndCallerImageIsolation() throws {
         var requested: [String] = []
         let result = AppIcons.resolve(.audio(.airPodsPro3, part: .left)) { name in
@@ -329,7 +346,8 @@ struct AudioBatteryTests {
                     let renderer = ImageRenderer(content: view)
                     renderer.scale = 2
                     let image = try #require(renderer.cgImage)
-                    #expect(image.width == 704 && image.height > 80 && image.height < 240)
+                    #expect(image.width == 704 && image.height < 240)
+                    #expect(detailed ? image.height > 200 : image.height == 170, "Only details reserve a line for persistent battery percentages")
                     let data = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
                     try data.write(to: directory.appendingPathComponent("\(detailed ? "" : "overview-")\(dark ? "dark" : "light")-\(index)-\(scene.id).png"))
                 }

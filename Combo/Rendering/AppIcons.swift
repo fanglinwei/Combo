@@ -166,7 +166,10 @@ extension AppIcon {
     static func image(_ icon: AppIcon, pointSize: CGFloat = 64, weight: NSFont.Weight = .medium, color: NSColor? = nil) -> NSImage? {
         guard let resolved = resolve(icon) else { return nil }
         var configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
-        if let color { configuration = configuration.applying(.init(paletteColors: [color])) }
+        if let color {
+            // A one-color palette alone fills the cutouts in multilevel symbols such as Apple TV.
+            configuration = configuration.applying(.init(paletteColors: [color])).applying(.preferringMonochrome())
+        }
         let configured = resolved.image.withSymbolConfiguration(configuration) ?? resolved.image
         guard let image = configured.copy() as? NSImage else { return nil }
         image.isTemplate = color == nil
