@@ -34,7 +34,7 @@ extension IntegrationTests {
                             .defaultAppStorage(defaults)
                             .environment(\.colorScheme, dark ? .dark : .light)
                             .environment(\.dynamicTypeSize, accessible ? .accessibility3 : .large)
-                            .background(ComboPalette.standard(isDark: dark).canvasTop)
+                            .background(ComboPalette.settings(isDark: dark).canvasTop)
                         let hosting = NSHostingView(rootView: view)
                         hosting.sizingOptions = []
                         let size = NSSize(width: OnboardingLayout.width, height: accessible ? 540 : 462)
@@ -43,7 +43,7 @@ extension IntegrationTests {
                         window.isReleasedWhenClosed = false
                         defer { window.contentView = nil; window.close() }
                         window.appearance = NSAppearance(named: accessible ? (dark ? .accessibilityHighContrastDarkAqua : .accessibilityHighContrastAqua) : (dark ? .darkAqua : .aqua))
-                        window.backgroundColor = NSColor(ComboPalette.standard(isDark: dark).canvasTop)
+                        window.backgroundColor = NSColor(ComboPalette.settings(isDark: dark).canvasTop)
                         window.contentView = hosting
                         window.orderFrontRegardless()
                         try await settle()
@@ -55,7 +55,7 @@ extension IntegrationTests {
                         hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
                         let png = try #require(bitmap.representation(using: .png, properties: [:]), "Missing welcome PNG")
                         attachPNG(png, name: "\(language.rawValue)-\(dark ? "dark" : "light")-\(accessible ? "accessible" : "standard")-welcome.png")
-                        _ = try primaryVerticalBounds(in: bitmap, palette: ComboPalette.standard(isDark: dark))
+                        _ = try primaryVerticalBounds(in: bitmap, palette: ComboPalette.settings(isDark: dark))
                         if language == .simplifiedChinese && dark && accessible {
                             store.panelVisible = true
                             try await settle()
@@ -91,7 +91,8 @@ extension IntegrationTests {
             defer { store.stop() }
             var completed = false
             let hosting = NSHostingView(rootView: OnboardingView(store: store) { completed = true }
-                .background(ComboPalette.standard(isDark: false).canvasTop))
+                .environment(\.comboPalette, .settings(isDark: false))
+                .background(ComboPalette.settings(isDark: false).canvasTop))
             hosting.sizingOptions = []
             let window = NSWindow(contentRect: NSRect(x: -9000, y: -9000, width: 600, height: 540),
                                   styleMask: .borderless, backing: .buffered, defer: false)

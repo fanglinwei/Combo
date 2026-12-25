@@ -155,7 +155,10 @@ struct AirPodsReply: Decodable, Equatable {
                      family: AudioIconFamily = .headphones, name: String = "") {
         guard process == nil else { return }
         refreshing = !mutation
-        if mutation { busy = true; message = "正在确认耳机状态…" }
+        if mutation {
+            busy = true
+            message = pendingMode == nil ? "正在确认耳机状态…" : ""
+        }
         let child = Process(), pipe = Pipe()
         child.executableURL = helperURL; child.arguments = arguments
         var environment = ProcessInfo.processInfo.environment

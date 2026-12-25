@@ -15,9 +15,8 @@ struct OnboardingView: View {
     @State private var helpExpanded = false
     @State private var triedPanel = false
     @FocusState private var primaryFocused: Bool
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.comboPalette) private var palette
     @Environment(\.colorSchemeContrast) private var contrast
-    private var palette: ComboPalette { .standard(isDark: colorScheme == .dark) }
 
     init(store: Store, contentHeightChanged: @escaping (CGFloat) -> Void = { _ in }, dismiss: @escaping () -> Void) {
         self.store = store
@@ -30,48 +29,52 @@ struct OnboardingView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 13) {
-                    Image(nsImage: brandImage).resizable().frame(width: 48, height: 48).accessibilityHidden(true)
-                    Text(L("开始使用 Combo")).font(.system(size: 26, weight: .semibold)).tracking(-0.65)
+            VStack(alignment: .leading, spacing: 24) {
+                HStack(spacing: 16) {
+                    Image(nsImage: brandImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(L("开始使用 Combo")).font(.system(size: 22, weight: .semibold))
+                        Text(battery.hasInternalBattery ? L("一个图标，查看 Wi‑Fi、电池和声音") : L("一个图标，查看 Wi‑Fi 和声音"))
+                            .font(.system(size: 13)).foregroundStyle(palette.mutedText)
+                    }
                 }
-                Text(battery.hasInternalBattery ? L("一个图标，查看 Wi‑Fi、电池和声音") : L("一个图标，查看 Wi‑Fi 和声音"))
-                    .font(.system(size: 18, weight: .medium)).tracking(-0.27)
-                    .frame(minHeight: 27, alignment: .leading).padding(.top, 22)
-                Text(L("它只占菜单栏右上角的一个位置：点一下打开面板，再点一下收起。"))
-                    .font(.system(size: 13)).foregroundStyle(palette.mutedText)
-                    .frame(minHeight: 20, alignment: .leading).padding(.top, 7)
-                menuBarMock.padding(.top, 25)
-                instruction.padding(.top, 23).padding(.bottom, 22)
-                Rectangle().fill(contrast == .increased ? palette.primaryText : palette.separator).frame(height: 1)
-                DisclosureGroup(isExpanded: $helpExpanded) {
-                    Text(L("找不到图标时，可以按住 Command 拖动调整它在菜单栏中的位置。"))
-                        .font(.system(size: 12)).foregroundStyle(palette.mutedText)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
-                } label: {
-                    Text(L("找不到菜单栏图标？")).font(.system(size: 12)).padding(.vertical, 3)
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(L("它只占菜单栏右上角的一个位置：点一下打开面板，再点一下收起。"))
+                    menuBarMock
                 }
-                .accessibilityIdentifier("onboarding-help")
-                .padding(.top, 13)
-                HStack(spacing: 22) {
+                instruction
+                VStack(spacing: 0) {
+                    separator
+                    DisclosureGroup(isExpanded: $helpExpanded) {
+                        Text(L("找不到图标时，可以按住 Command 拖动调整它在菜单栏中的位置。"))
+                            .font(.system(size: 12)).foregroundStyle(palette.mutedText)
+                    } label: {
+                        HStack(spacing: 11) {
+                            CategoryIcon(symbol: "menubar.rectangle", color: palette.iconSlate)
+                            Text(L("找不到菜单栏图标？"))
+                        }
+                    }
+                    .disclosureGroupStyle(SettingsHelpDisclosureStyle(reduceMotion: store.reduceMotion))
+                    .accessibilityIdentifier("onboarding-help")
+                    separator
+                }
+                HStack(spacing: 16) {
                     Text(L("隐藏系统图标与其他说明，统一在“设置 → 关于”中查看。"))
                         .font(.system(size: 11)).foregroundStyle(palette.mutedText)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: dismiss) {
-                        Text(L("开始使用")).font(.system(size: 13, weight: .medium)).frame(minWidth: 91, minHeight: 34)
+                        Text(L("开始使用")).frame(minWidth: 72)
                     }
                     .buttonStyle(PanelButtonStyle(prominent: true))
                     .keyboardShortcut(.defaultAction).focused($primaryFocused)
-                }.padding(.top, 22)
+                }
             }
-            .padding(.horizontal, 34).padding(.top, 25).padding(.bottom, 27)
+            .padding(.horizontal, 30).padding(.top, 26).padding(.bottom, 24)
             .frame(maxWidth: .infinity, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeightChanged($0) }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .foregroundStyle(palette.primaryText).tint(palette.accent)
-        .environment(\.comboPalette, palette)
         .accessibilityElement(children: .contain)
         .defaultFocus($primaryFocused, true)
         .onAppear { store.menuBarPointer = pointerWanted; triedPanel = store.panelVisible; primaryFocused = true }
@@ -80,15 +83,19 @@ struct OnboardingView: View {
         .onDisappear { store.menuBarPointer = false }
     }
 
+    @ViewBuilder private var separator: some View {
+        if contrast == .increased { Divider() }
+        else { Rectangle().fill(palette.separator).frame(height: 0.5) }
+    }
+
     private var instruction: some View {
-        HStack(alignment: .top, spacing: 11) {
-            Image(systemName: triedPanel ? "checkmark" : "arrow.up.right")
-                .font(.system(size: 19)).frame(width: 26, height: 26)
-                .background(palette.module, in: Circle()).accessibilityHidden(true)
+        HStack(spacing: 11) {
+            CategoryIcon(symbol: triedPanel ? "checkmark" : "arrow.up.right",
+                         color: triedPanel ? palette.iconGreen : palette.iconBlue)
             VStack(alignment: .leading, spacing: 3) {
                 Text(store.panelVisible ? L("面板已打开。再点一次图标可以收起。") :
                         triedPanel ? L("面板已收起，随时可以再次打开") : L("点一下菜单栏里的 Combo 图标试试。"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                 Text(triedPanel ? L("准备好后，点击「开始使用」结束引导。") : L("面板会从图标下方展开。"))
                     .font(.system(size: 12)).foregroundStyle(palette.mutedText)
             }
@@ -99,21 +106,22 @@ struct OnboardingView: View {
 
     private var menuBarMock: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 15) {
-                Text(L("菜单栏右上角")).font(.system(size: 12)).foregroundStyle(palette.mutedText)
+            HStack(spacing: 14) {
+                Text(L("菜单栏右上角")).font(.system(size: 11, weight: .semibold))
                 Spacer(minLength: 0)
                 Image(systemName: "wifi")
                 if battery.hasInternalBattery { Image(systemName: "battery.75percent") }
                 Image(systemName: "speaker.wave.2.fill")
                 HStack(spacing: 9) {
-                    ComboIcon(snapshot: store.snapshot, animate: store.animate, size: 27, previewScene: store.scene)
+                    ComboIcon(snapshot: store.snapshot, animate: store.animate, size: 22, previewScene: store.scene)
                     Text("Combo").font(.system(size: 12, weight: .medium))
                 }
             }
             .font(.system(size: 13))
-            .padding(.horizontal, 16).padding(.vertical, 9).frame(minHeight: 52)
-            .frame(maxWidth: .infinity)
-            .background(palette.module, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal, 12).padding(.vertical, 6).frame(maxWidth: 360)
+            .background(palette.previewSurface, in: RoundedRectangle(cornerRadius: 9))
+            .frame(maxWidth: .infinity).padding(16)
+            .background(palette.inset, in: RoundedRectangle(cornerRadius: 14))
             Text(L("菜单栏中其余图标仅作示意，实际排列由系统决定。"))
                 .font(.system(size: 11)).foregroundStyle(palette.mutedText).frame(minHeight: 17, alignment: .leading)
         }

@@ -45,7 +45,6 @@ struct ComboPalette {
     var inset: Color { isDark ? .white.opacity(0.045) : themeColor(0x4B6A94).opacity(0.065) }
     var previewSurface: Color { .white.opacity(isDark ? 0.10 : 0.67) }
     var settingsCanvas: Color { themeColor(isDark ? 0x2C2C2C : 0xF5F5F5).opacity(isDark ? 0.87 : 0.83) }
-    var onboardingGlass: Color { themeColor(isDark ? 0x1D222B : 0xF4F7FC).opacity(isDark ? 0.88 : 0.84) }
     var settingsContent: Color { isDark ? themeColor(0x141414).opacity(0.24) : .white.opacity(0.24) }
     var settingsToolbar: Color { .white.opacity(isDark ? 0.035 : 0.16) }
     let canvasTop: Color

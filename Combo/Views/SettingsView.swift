@@ -74,10 +74,12 @@ struct SettingsView: View {
         Group {
             if guideVisible {
                 OnboardingView(store: store, contentHeightChanged: guideHeightChanged) {
-                    closeGuide()
                     onboardingCompleted = true
                     showingOnboarding = false
+                    // Let SwiftUI install the tab labels before closing the shared settings window.
+                    DispatchQueue.main.async { closeGuide() }
                 }
+                .background(reduceTransparency ? .clear : palette.settingsContent)
             } else {
                 TabView(selection: $page) {
                     ForEach(Page.allCases) { item in
@@ -96,9 +98,7 @@ struct SettingsView: View {
         .background(reduceTransparency ? palette.canvasTop : .clear)
         .containerBackground(for: .window) {
             if reduceTransparency { palette.canvasTop }
-            else if guideVisible {
-                GlassBackdrop(blur: 32).overlay(palette.onboardingGlass)
-            } else { GlassBackdrop(blur: 34).overlay(palette.settingsCanvas) }
+            else { GlassBackdrop(blur: 34).overlay(palette.settingsCanvas) }
         }
         .onAppear { setGuideOnTop(guideVisible) }
         .onChange(of: guideVisible) { _, visible in setGuideOnTop(visible) }

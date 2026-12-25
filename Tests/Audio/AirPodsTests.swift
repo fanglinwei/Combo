@@ -141,6 +141,7 @@ struct AirPodsTests {
         #expect(control.refreshing && !control.busy)
         control.setMode(.transparency)
         #expect(control.busy && !control.refreshing, "User writes must take priority over background reads")
+        #expect(control.message.isEmpty, "Switching listening modes must not insert a status banner")
         #expect(control.displayedMode == .transparency && control.snapshot?.mode == .noiseCancellation,
                "Move selection immediately without claiming the device has confirmed it")
         control.setConversation(true)
@@ -160,8 +161,9 @@ struct AirPodsTests {
         control.refresh(deviceID: 99); try await settle()
         try write("exec /bin/sleep 5")
         control.setMode(.noiseCancellation)
-        #expect(control.displayedMode == .noiseCancellation)
+        #expect(control.displayedMode == .noiseCancellation && control.message.isEmpty)
         try await settle()
+        #expect(!control.message.isEmpty, "A timeout must still show an error")
         #expect(control.unavailable && control.pendingMode == nil && control.displayedMode == .transparency,
                "Timeout must restore the last confirmed selection")
         try respond(payload)
