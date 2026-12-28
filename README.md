@@ -21,7 +21,8 @@
   <a href="https://github.com/fanglinwei/Combo/releases/latest">Download</a> ·
   <a href="#requirements-and-installation">Install</a> ·
   <a href="#getting-started">Getting started</a> ·
-  <a href="#14-preview">1.4 preview</a> ·
+  <a href="#core-features">Core features</a> ·
+  <a href="#hover-summary">Hover summary</a> ·
   <a href="#build-from-source">Build from source</a>
 </p>
 
@@ -31,42 +32,71 @@
 
 ## Getting started
 
-Click the menu bar icon to open or close the overview. Click a row for details and press `Esc` to go back. Right-click or Control-click the icon to jump to a section, open Settings, or quit Combo.
+Combo brings battery, network, and sound controls together in one menu bar icon. Hover to check how long your Mac can run on battery without leaving your document. Before a call, open the overview to switch to AirPods and adjust the volume.
 
-| Icon | Meaning |
-| --- | --- |
-| Outer ring | Your Mac’s battery level. The ring turns green while charging and red below 20% when the battery isn’t charging. Macs without a built-in battery hide the ring and battery options. |
-| Center | Network status or audio output. Adjust the volume to see a number. Change outputs or power sources to see the corresponding icon. |
-| Bottom | Dots show volume. A mute symbol appears at zero volume or on mute. During playback, the bars follow a fixed rhythm. Combo doesn’t record audio. |
+| Overview · Playback and devices | Network · Local addresses |
+| :---: | :---: |
+| <img src="docs/assets/ui-1.4/panel-en.png" width="328" alt="Dark overview showing playback controls, 76% battery, estimated runtime, Wi-Fi name, and AirPods Pro volume"> | <img src="docs/assets/ui-1.4/network-en.png" width="328" alt="Light Network panel with separate IPv4 and IPv6 interfaces, addresses, and copy buttons"> |
+
+These examples show the 1.4 interface with sample data. Click the icon to open or close the overview. Click a row for details and press `Esc` to go back. Right-click or Control-click the icon to jump to Battery, Network, Sound, or Settings.
+
+## Reading the menu bar icon
+
+| Charging during playback | Listening with AirPods | Adjusting the volume |
+| :---: | :---: | :---: |
+| <img src="docs/assets/states/charging.gif" width="112" alt="A green battery arc and playback bars while charging"> | <img src="docs/assets/states/airpods.gif" width="112" alt="AirPods in the center with playback bars below"> | <img src="docs/assets/states/adjusting.gif" width="112" alt="The volume number gives way to the headphone icon"> |
+
+- **Outer ring** A longer arc means more charge. The ring turns green while charging and red below 20% when the battery isn’t charging. Macs without a built-in battery hide the ring and battery options.
+- **Center** Check your network status or audio output. Adjust the volume to see a number. Change power sources or outputs to see the corresponding icon.
+- **Bottom** Dots show volume. A mute symbol appears at zero volume or on mute. During playback, the dots turn into bars that follow a fixed rhythm. Combo doesn’t record audio.
 
 Open **Settings → Appearance → Icon Guide** to check your current icon or preview 51 states. [See the animated icon gallery](docs/product/icon-gallery.md).
 
-- **Sound** Select speakers or headphones and drag the volume slider. Hover over a battery ring in the overview for a percentage, or open **Sound** to see battery levels for each earbud and the case. Compatible AirPods also offer noise control modes.
-- **Playback** Pause, resume, skip tracks, or open the player from the overview. Your player determines which controls macOS offers.
-- **Wi-Fi** Check nearby networks, signal strength, and security. Choose a network or Personal Hotspot, then finish connecting in System Settings.
-- **Battery** Check battery health and charge limits or switch energy modes. If a manual limit pauses charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later. This option can’t override a pause caused solely by Optimized Battery Charging.
+## Hover summary
 
-Click the gear in the overview to change the language, login behavior, or appearance. To hide or restore duplicate system icons, open **System Settings → Menu Bar**.
-
-## 1.4 preview
-
-[Build the `feature/1.4` branch from source](#build-from-source) to try these features. The 1.3.4 download doesn’t include them.
-
-**Hover summary** With the panel closed, hover over the icon for half a second. Move away or click to dismiss the summary. Keyboard focus stays in your current app.
+With the panel closed, rest the pointer on the Combo icon for half a second. Keyboard focus stays in your current app. Move away or click to dismiss the summary.
 
 | Light · Simplified Chinese | Dark · English |
 | :---: | :---: |
 | <img src="docs/assets/ui-1.4/hover-light.png" width="262" alt="Light hover summary with the artist and track above time to 80%, Wi-Fi name, output volume, and battery levels for each earbud"> | <img src="docs/assets/ui-1.4/hover-dark.png" width="262" alt="Dark hover summary showing 40% output volume, 89% battery for the left earbud and 82% for the right"> |
 
-In these examples, **Output** shows volume and **Headphones** shows battery levels. With Bluetooth access, Combo refreshes the readings on hover. With Location access, you’ll see the name of the Wi-Fi network in use.
+During playback, the first row shows animated bars, the artist, and the track title. Long titles scroll. Pause to hide the row. With Reduce Motion on, the bars stay still and long titles wrap.
 
-During playback, the first row shows animated bars, the artist, and the title. Long titles scroll. With Reduce Motion on, the bars stop and long titles wrap.
+The **40%** next to **Output** is the volume. Check **Headphones** below it for battery levels. With Bluetooth access, Combo refreshes those readings on hover without opening the overview first. Grant Location access to see the name of the Wi-Fi network in use.
 
-**Battery estimates** Check remaining runtime or charging time in the overview, Battery details, or the hover summary. Combo uses the macOS estimate for a full charge. For a lower manual limit such as 80%, it needs at least 30 seconds of readings to estimate the time to that limit. If the charging rate fluctuates too much or the target is unclear, you’ll see the charging status alone.
+## Core features
 
-**Network and local addresses** Open **Network** (formerly **Wi-Fi**) to see your Mac’s default connection. If IPv4 and IPv6 use different interfaces, you can check each route. Click an address under **Local Addresses** to copy it. **Copied** disappears after two seconds or as soon as you switch networks. You can view and copy addresses without Location access or a public IP lookup.
+### Battery and charging
 
-**Global shortcuts** In **Settings → General → Keyboard Shortcuts**, assign separate shortcuts to the overview and Sound details. Press the same shortcut again to close the panel. Neither has a default key combination. Hold at least one of ⌘, ⌥, or ⌃ and press another key. Press `Esc` to cancel. A conflict leaves the previous shortcut in place.
+- **On battery** Check remaining runtime in the overview, Battery details, or the hover summary. Open **Battery** to see battery health, charging status, and the charge limit when available. You can also switch energy modes for the current power source.
+- **Plugged in** Combo uses the macOS estimate for a full charge. For a lower manual limit such as 80%, Combo uses recent charging rates to estimate the time to that limit. It needs at least 30 seconds of readings. If the rate fluctuates too much or the target is unclear, you’ll see the charging status alone.
+- **Before a trip** If a manual limit pauses charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later. This option can’t override a pause caused solely by Optimized Battery Charging.
+
+### Network and local addresses
+
+If you use Wi-Fi and Ethernet together, check **Network** in the overview to see your Mac’s default connection. If IPv4 and IPv6 use different interfaces, open **Network** to see **Multiple Network Routes** with each interface and address.
+
+Click an IPv4 or IPv6 address under **Local Addresses** to copy it. **Copied** appears for two seconds and clears when you switch networks, even if the address stays the same. You can view and copy local addresses without Location access or a public IP lookup.
+
+Grant Location access to check your Wi-Fi name, nearby networks, signal strength, and security. Choose a network or Personal Hotspot, then finish connecting in System Settings.
+
+### Sound, AirPods, and playback
+
+- **Switch outputs** Click the device name in the overview and choose speakers, headphones, or a display. Drag the slider to adjust volume or click the speaker to mute. Scrolling the device list with a trackpad leaves the volume unchanged.
+- **Check headphone batteries** Hover over a battery ring in the overview to see a percentage, or open **Sound** for separate earbud and case readings. On compatible AirPods, you can switch between Transparency, Adaptive, and Noise Cancellation or toggle Conversation Awareness.
+- **Control playback** Check the artwork, track, and source app in the overview. Pause, resume, skip tracks, or click the title to open the player. Controls depend on what the player shares with macOS.
+
+## Shortcuts and settings
+
+In **Settings → General → Keyboard Shortcuts**, assign keys to **Show or Hide Overview** and **Open Sound Details**. Both start unassigned.
+
+<p align="center">
+  <img src="docs/assets/ui-1.4/keys-en.png" width="540" alt="Two shortcut recording buttons in General settings">
+</p>
+
+Hold at least one of ⌘, ⌥, or ⌃ and press another key. Press `Esc` to cancel. If the combination conflicts with another shortcut, Combo keeps your previous setting. Press the same shortcut again to close the panel.
+
+Click the gear in the overview. In **General**, choose a language and whether Combo opens at login. In **Appearance**, choose a theme and adjust playback bars and the low battery percentage. To hide or restore duplicate icons, open **System Settings → Menu Bar**.
 
 ## Requirements and installation
 
@@ -100,7 +130,7 @@ Grant access as you need each feature. Global shortcuts work without Accessibili
 
 | Permission | Purpose |
 | --- | --- |
-| Location | View Wi-Fi names and nearby networks. In **Wi-Fi** (**Network** in 1.4), choose **Allow Location Access…** or **Open Location Settings…** if you declined before. Combo doesn’t read your coordinates. |
+| Location | View Wi-Fi names and nearby networks. In **Network**, choose **Allow Location Access…** or **Open Location Settings…** if you declined before. Combo doesn’t read your coordinates. |
 | Bluetooth | Choose **Allow Bluetooth…** in **Sound** to check headphone batteries or switch listening modes. Hovering won’t prompt for access. |
 | Local Network | Discover nearby AirPlay devices. Connect in macOS Sound settings. |
 | Administrator authorization | Change the energy mode for the current power source. The setting persists after you quit Combo. |
@@ -111,17 +141,17 @@ Device status and network lists stay on your Mac. Combo doesn’t read or store 
 
 Some features rely on private macOS interfaces. Support varies by device and macOS build.
 
-- **Headphone batteries** Select your headphones as the current output. Once Combo 1.4 recognizes them, you’ll see **Reading…** while it waits for data or **Battery Unavailable** if it can’t get a valid reading. Separate earbud and case readings depend on the model.
+- **Headphone batteries** Select your headphones as the current output. Once Combo recognizes them, you’ll see **Reading…** while it waits for data or **Battery Unavailable** if it can’t get a valid reading. Separate earbud and case readings depend on the model.
 - **Sound and playback** Your player must report playback to macOS. If your Mac can’t adjust the volume, use the device’s buttons or remote. AirPlay devices that advertise only `_raop._tcp` won’t appear in the list.
 - **Network** The icon shows the connection type. It can’t confirm internet access.
 - **macOS build** Personal Hotspot details and the High Energy Use list require build `26A428` and compatible hardware.
 
 ## Build from source
 
-Install Xcode with the macOS 26 SDK or later. To build the 1.4 preview, run these commands.
+Install Xcode with the macOS 26 SDK or later. Run these commands to build the main branch.
 
 ```sh
-git clone --branch feature/1.4 https://github.com/fanglinwei/Combo.git
+git clone --branch main https://github.com/fanglinwei/Combo.git
 cd Combo
 ./build.sh
 ```
