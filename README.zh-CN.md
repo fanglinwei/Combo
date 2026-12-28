@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/fanglinwei/Combo"><img src="https://img.shields.io/badge/GitHub-Combo-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub"></a>
-  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.3-007EC6?style=flat-square" alt="Combo 1.3.3"></a>
+  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.4-007EC6?style=flat-square" alt="Combo 1.3.4"></a>
   <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/downloads-Releases-44CC11?style=flat-square" alt="GitHub Releases 下载入口"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-007EC6?style=flat-square" alt="MIT 开源协议"></a>
   <a href="#系统要求与安装"><img src="https://img.shields.io/badge/platform-macOS%2026%2B-999999?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 26 或更新版本"></a>
@@ -62,12 +62,12 @@ Combo 主要面向以 MacBook 为日常办公工具、同时热爱听歌的用�
 
 ## 功能
 
-- **状态图标**：外圈显示电量，中央显示网络或音频设备，底部显示音量或播放状态。低电量变红，充电时变绿。
+- **状态图标**：外圈显示电量，中央显示网络或音频设备，底部显示音量或播放状态。低电量变红，充电时变绿。没有内置电池的 Mac 会隐藏电量外圈和电池入口。
 - **电池**：查看电量、充电状态、健康信息和可读取的充电上限，切换支持的能耗模式。接通电源且手动充电上限暂停充电时，可用「立即充满电」临时解除上限，之后由 macOS 管理恢复。
-- **Wi-Fi**：查看当前网络、附近网络、信号与安全信息。点击网络或个人热点打开 macOS Wi-Fi 设置，连接与开关均在系统中完成。
-- **声音与 AirPods**：切换输出、调节音量和静音；在支持的蓝牙设备上，通过圆环查看整机、左右耳与充电盒电量；支持的 AirPods 还可切换降噪等模式。菜单栏、电量圆环与输出列表共用设备图标，切换输出时显示短暂提示。可查找附近 AirPlay 设备，并通过 macOS 声音设置连接。
+- **Wi-Fi**：未授权定位时仍可查看已知的网络路径。允许定位后，打开 Wi-Fi 详情可查看网络名称、附近网络、信号与安全信息。点击网络或个人热点打开 macOS Wi-Fi 设置，连接与开关均在系统中完成。
+- **声音与 AirPods**：用触控板滚动设备列表，拖动滑块调节音量。支持的蓝牙设备在总览显示电量圆环，在声音详情直接显示整机、左右耳与充电盒的电量百分比。支持的 AirPods 还可切换降噪等模式。菜单栏、电量圆环与输出列表共用设备图标，切换输出时显示短暂提示。可查找附近 AirPlay 设备，并通过 macOS 声音设置连接。
 - **媒体控制**：查看曲目、封面和来源应用，控制上一首、播放／暂停和下一首，也可打开来源应用。需要播放器向 macOS 提供媒体信息和对应控制。
-- **个性化**：深浅外观、中英界面和登录时启动。播放音柱按固定节奏循环，可关闭动效，并遵循系统的「减少动态效果」设置。「外观」提供实时菜单栏预览和独立的 51 种效果预览，可查看状态说明与变体。
+- **个性化**：深浅外观、中英界面和登录时启动。播放音柱按固定节奏循环，可关闭动效，并遵循系统的「减少动态效果」设置。进入「外观 → 图标含义」，先看当前图标各部分的含义，再浏览 51 种状态。
 
 部分功能取决于设备和 macOS 版本，详见[兼容性说明](#兼容性说明)；授权说明见[权限与隐私](#权限与隐私)。
 
@@ -81,7 +81,7 @@ Combo 主要面向以 MacBook 为日常办公工具、同时热爱听歌的用�
 
 在 [GitHub Releases](https://github.com/fanglinwei/Combo/releases) 查看已发布的安装包和版本说明。
 
-**仓库应用版本为 `1.3.3 / 106`。** 上方配图保留 1.3.0 设计快照；[设计汇总](docs/design/liquid-glass/README.md)另收录当前图标与电量设计。安装包是否可用以 Releases 为准；开发版本可按下方[源码构建方式](#从源码构建)运行。下载前请核对对应版本的架构支持和签名状态。
+**仓库应用版本为 `1.3.4 / 107`。** 上方配图保留 1.3.0 设计快照；[设计汇总](docs/design/liquid-glass/README.md)另收录当前图标与电量设计。安装包是否可用以 Releases 为准；开发版本可按下方[源码构建方式](#从源码构建)运行。下载前请核对对应版本的架构支持和签名状态。
 
 ### 手动下载安装
 

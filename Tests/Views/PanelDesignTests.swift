@@ -25,7 +25,6 @@ extension IntegrationTests {
             var renders = 0
             for dark in [false, true] {
                 for section in [PanelSection?.none, .battery, .wifi, .sound] {
-                    store.panelRevealed = false
                     store.detailSection = section
                     store.scene = section == .battery ? .live : .charging
                     if section == .battery {
@@ -46,9 +45,7 @@ extension IntegrationTests {
                     hosting.sizingOptions = []
                     window.contentView = hosting
                     window.orderFrontRegardless()
-                    try await Task.sleep(for: .milliseconds(20))
-                    store.panelRevealed = true
-                    try await Task.sleep(for: .milliseconds(200))
+                    try await Task.sleep(for: .milliseconds(220))
                     hosting.layoutSubtreeIfNeeded()
                     #expect(measured > 100 && measured < 900, "Default content must fit without internal scrolling: \(measured)")
                     guard measured > 100 && measured < 900 else { return }
@@ -84,7 +81,6 @@ extension IntegrationTests {
             store.screenActive = false
             store.reduceMotion = true
             store.panelVisible = true
-            store.panelRevealed = true
             store.scene = .charging
             store.wifi.powerOn = true
             store.wifi.currentSSID = "Office Network With A Long Name"

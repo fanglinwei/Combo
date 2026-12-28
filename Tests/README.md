@@ -22,7 +22,7 @@
 
 | 计划 | 范围 |
 | --- | --- |
-| [ComboBackgroundTests](ComboBackgroundTests.xctestplan) | 无宿主 `ComboTests`，另选集成 suite 中的音频电量清理案例；不运行窗口交互 |
+| [ComboBackgroundTests](ComboBackgroundTests.xctestplan) | 无宿主 `ComboTests` 和明确选出的菜单构建、权限与操作反馈、双语资源、图标预览、网络提示及音频状态案例。宿主部分按 Swift Testing 的嵌套 suite 和函数名选择，均不显示窗口 |
 | [ComboTests](ComboTests.xctestplan) | 两个测试 bundle 的完整串行覆盖，包含窗口、Dock 生命周期、焦点和动画 |
 
 Xcode 会保留手动选择的计划，日常开发应选回后台计划。测试数量与筛选以当前源码和计划为准，不维护迁移时的固定计数。

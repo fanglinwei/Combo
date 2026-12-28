@@ -26,8 +26,8 @@ import ImageIO
             .init(name: "airpods", from: .wifi, to: .airpods, seconds: 6),
             .init(name: "connecting", from: .wifi, to: .connecting, seconds: 3.5),
             .init(name: "wifi-mute", from: .wifi, to: .wifiMute, seconds: 2.5),
-            .init(name: "plug", from: .wired, to: .plug, seconds: 10.8),
-            .init(name: "unplug", from: .charging, to: .unplug, seconds: 10.8),
+            .init(name: "plug", from: .wired, to: .plug, seconds: 4.1),
+            .init(name: "unplug", from: .charging, to: .unplug, seconds: 4.1),
             .init(name: "wifi-off", from: .wifi, to: .wifiOff, seconds: 7),
             .init(name: "connect-success", from: .connecting, to: .wifi, seconds: 7),
             .init(name: "connect-failed", from: .connecting, to: .offline, seconds: 7),
@@ -77,11 +77,8 @@ import ImageIO
             let entered = time >= 0.5
             let scene = entered ? clip.to : clip.from
             var snapshot = Snapshot.demo(scene)
-            if entered && scene == .adjusting && time >= 2.5 {
+            if entered, let event = scene.event, time >= 0.5 + IconTransition.Timing.eventDuration(event) {
                 snapshot.centerEvent = nil; snapshot.adjusting = false
-            }
-            if entered && (scene == .plug || scene == .unplug) && time >= 9.7 {
-                snapshot.centerEvent = nil
             }
             snapshot = snapshot.preferringBattery(enabled: true)
             transition.update(IconContent(snapshot), at: time, reducedMotion: snapshot.reducedMotion)

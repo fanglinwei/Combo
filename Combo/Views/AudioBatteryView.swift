@@ -7,10 +7,10 @@ struct AudioBatterySummary: View {
     var reduceMotion = false
 
     var body: some View {
-        VStack(spacing: detailed ? 20 : 18) {
+        VStack(spacing: 8) {
             HStack(spacing: 34) {
                 ForEach(device.gauges(stale: stale)) { gauge in
-                    AudioBatteryGaugeView(gauge: gauge, diameter: 40, reduceMotion: reduceMotion)
+                    AudioBatteryGaugeView(gauge: gauge, diameter: 40, reduceMotion: reduceMotion, detailed: detailed)
                 }
             }.frame(maxWidth: .infinity)
             if detailed && stale {
@@ -25,6 +25,7 @@ struct AudioBatteryGaugeView: View {
     let gauge: AudioBatteryGauge
     let diameter: CGFloat
     var reduceMotion = false
+    var detailed = false
     // Also used by offscreen visual tests; live input remains local to this control.
     var showsValue = false
     @Environment(\.colorScheme) private var scheme
@@ -32,7 +33,7 @@ struct AudioBatteryGaugeView: View {
     @State private var hovered = false
     @State private var toggled = false
 
-    private var numeric: Bool { showsValue || hovered || toggled || gauge.percent == nil }
+    private var numeric: Bool { !detailed && (showsValue || hovered || toggled || gauge.percent == nil) }
     private var color: Color {
         switch gauge.level {
         case .low: rgb(0xFF3B41)
@@ -46,45 +47,58 @@ struct AudioBatteryGaugeView: View {
               blue: Double(hex & 255) / 255, opacity: 1)
     }
     var body: some View {
-        Button { toggled.toggle() } label: {
-            ZStack {
-                let lineWidth = diameter * 5.7 / 82
-                // Match the reference's 36/82 radius, including its transparent margin.
-                Circle().stroke(rgb(scheme == .dark ? 0x565961 : 0xA7AAB3), lineWidth: lineWidth)
-                    .frame(width: diameter * 72 / 82, height: diameter * 72 / 82)
-                if let percent = gauge.percent, percent > 0 {
-                    Circle().trim(from: 0, to: Double(percent) / 100)
-                        .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: diameter * 72 / 82, height: diameter * 72 / 82)
-                }
-                if let image = AppIcons.image(gauge.icon, pointSize: 32) {
-                    Image(nsImage: image).resizable().scaledToFit()
-                        // The design's 75% mask contains a symbol fitted to 84/112 of its canvas.
-                        .frame(width: diameter * 0.75 * 84 / 112, height: diameter * 0.75 * 84 / 112)
-                        .opacity(numeric ? 0 : 1)
-                }
-                Text(gauge.value)
-                    .font(.system(size: diameter * (gauge.value.count == 3 ? 26 : 31) / 82, weight: .medium, design: .rounded))
-                    .monospacedDigit().opacity(numeric ? 1 : 0)
+        Group {
+            if detailed {
+                VStack(spacing: 5) {
+                    ring
+                    Text(gauge.percent.map { "\($0)%" } ?? "—")
+                        .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                }.accessibilityElement(children: .ignore)
+            } else if gauge.percent == nil {
+                ring.accessibilityElement(children: .ignore)
+            } else {
+                Button { toggled.toggle() } label: { ring }
+                    .buttonStyle(.plain)
+                    .onHover { hovered = $0 }
+                    .animation(reduceMotion || systemReduceMotion ? nil : .easeOut(duration: 0.1), value: numeric)
+                    .accessibilityHint(L("点击切换电量数字"))
             }
-            .foregroundStyle(rgb(scheme == .dark ? 0xF4F4F6 : 0x24252A))
-            .frame(width: diameter, height: diameter)
-            .overlay(alignment: .top) {
-                if gauge.charge == .charging || gauge.charge == .full {
-                    chargingMark.offset(y: -diameter * 0.109)
-                }
-            }
-            .contentShape(Circle())
         }
-        .buttonStyle(.plain).focusable(false)
-        .onHover { hovered = $0 }
-        .animation(reduceMotion || systemReduceMotion ? nil : .easeOut(duration: 0.1), value: numeric)
-        .accessibilityElement(children: .ignore)
         .accessibilityLabel(gauge.title)
         .accessibilityValue(gauge.accessibilityValue)
-        .accessibilityHint(L("点击切换电量数字"))
         .help(gauge.title + " · " + gauge.accessibilityValue)
+    }
+
+    private var ring: some View {
+        ZStack {
+            let lineWidth = diameter * 5.7 / 82
+            // Match the reference's 36/82 radius, including its transparent margin.
+            Circle().stroke(rgb(scheme == .dark ? 0x565961 : 0xA7AAB3), lineWidth: lineWidth)
+                .frame(width: diameter * 72 / 82, height: diameter * 72 / 82)
+            if let percent = gauge.percent, percent > 0 {
+                Circle().trim(from: 0, to: Double(percent) / 100)
+                    .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: diameter * 72 / 82, height: diameter * 72 / 82)
+            }
+            if let image = AppIcons.image(gauge.icon, pointSize: 32) {
+                Image(nsImage: image).resizable().scaledToFit()
+                    // The design's 75% mask contains a symbol fitted to 84/112 of its canvas.
+                    .frame(width: diameter * 0.75 * 84 / 112, height: diameter * 0.75 * 84 / 112)
+                    .opacity(numeric ? 0 : 1)
+            }
+            Text(gauge.value)
+                .font(.system(size: diameter * (gauge.value.count == 3 ? 26 : 31) / 82, weight: .medium, design: .rounded))
+                .monospacedDigit().opacity(numeric ? 1 : 0)
+        }
+        .foregroundStyle(rgb(scheme == .dark ? 0xF4F4F6 : 0x24252A))
+        .frame(width: diameter, height: diameter)
+        .overlay(alignment: .top) {
+            if gauge.charge == .charging || gauge.charge == .full {
+                chargingMark.offset(y: -diameter * 0.109)
+            }
+        }
+        .contentShape(Circle())
     }
 
     @ViewBuilder private var chargingMark: some View {

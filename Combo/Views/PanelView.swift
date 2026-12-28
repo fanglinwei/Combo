@@ -12,28 +12,14 @@ enum PanelSection: String {
         }
     }
 }
-private struct WiFiName: View {
-    @ObservedObject private var localization = Localization.shared
-    @ObservedObject var wifi: WiFiControl
-    var body: some View {
-        Text(name).lineLimit(1).minimumScaleFactor(0.8).help(name)
-    }
-    private var name: String {
-        if wifi.powerOn == false { return L("Wi‑Fi 已关闭") }
-        if wifi.powerOn == nil { return L("Wi‑Fi 不可用") }
-        if let ssid = wifi.currentSSID, !ssid.isEmpty { return ssid }
-        return wifi.nameAccess ? L("未连接或名称不可用") : L("允许定位以显示名称")
-    }
-}
-
 private struct VolumeScroll: NSViewRepresentable {
-    let adjust: (NSEvent) -> Void
+    let adjust: (NSEvent) -> Bool
 
     func makeNSView(context: Context) -> Catcher { Catcher() }
     func updateNSView(_ view: Catcher, context: Context) { view.adjust = adjust }
 
     final class Catcher: NSView {
-        var adjust: ((NSEvent) -> Void)?
+        var adjust: ((NSEvent) -> Bool)?
         private var monitor: Any?
 
         // Transparent to clicks, drags and hovers: only the event monitor reacts.
@@ -46,8 +32,8 @@ private struct VolumeScroll: NSViewRepresentable {
             } else if monitor == nil {
                 monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
                     guard let self, let window = self.window, event.window === window,
-                          bounds.contains(convert(event.locationInWindow, from: nil)) else { return event }
-                    adjust?(event)
+                          visibleRect.contains(convert(event.locationInWindow, from: nil)),
+                          adjust?(event) == true else { return event }
                     return nil
                 }
             }
@@ -66,14 +52,13 @@ struct PanelView: View {
     private var palette: ComboPalette { ComboPalette.standard(isDark: colorScheme == .dark) }
     @ObservedObject private var store: Store
     @ObservedObject private var battery: BatteryStore
+    @ObservedObject private var wifi: WiFiControl
     @ObservedObject private var audio: AudioStore
     @ObservedObject private var airpods: AirPodsControl
-    @ObservedObject private var bluetoothPermission: BluetoothPermission
     let showSettings: () -> Void
     let maxHeight: CGFloat
     let reportHeight: (CGFloat) -> Void
     @State private var hoveredSection: PanelSection?
-    @State private var settled = false
     @State private var contentHeight: CGFloat = 0
     private enum FocusTarget: Hashable { case section(PanelSection), back, settings }
     @FocusState private var focusedControl: FocusTarget?
@@ -83,9 +68,9 @@ struct PanelView: View {
          maxHeight: CGFloat, reportHeight: @escaping (CGFloat) -> Void) {
         self.store = store
         battery = store.battery
+        wifi = store.wifi
         audio = store.audio
         self.airpods = airpods ?? store.audio.airpods
-        bluetoothPermission = store.audio.bluetoothPermission
         self.showSettings = showSettings
         self.maxHeight = maxHeight
         self.reportHeight = reportHeight
@@ -101,7 +86,7 @@ struct PanelView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, store.detailSection == nil ? PanelGeometry.inset : 26)
-                .padding(.top, store.detailSection == nil ? 17 : 0)
+                .padding(.top, store.detailSection == nil ? 12 : 0)
                 .padding(.bottom, 18)
                 .background(HoverScrollerBridge(accent: NSColor(palette.accent)))
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { value in
@@ -118,7 +103,6 @@ struct PanelView: View {
         .font(.system(size: 13)).foregroundStyle(palette.primaryText).tint(palette.accent)
         .environment(\.comboPalette, palette).environment(\.panelReduceMotion, store.reduceMotion)
         .preferredColorScheme(appearanceMode.colorScheme)
-        .onChange(of: store.panelRevealed) { _, revealed in settled = revealed }
         .onChange(of: store.panelExpanded && store.panelSettingsFocusRequested) { _, requested in
             if requested {
                 focusedControl = .settings
@@ -138,19 +122,6 @@ struct PanelView: View {
         }
     }
 
-    private struct CardIn: ViewModifier {
-        let index: Int
-        let done: Bool
-        let reduced: Bool
-        func body(content: Content) -> some View {
-            content.opacity(done ? 1 : 0).offset(x: reduced || done ? 0 : Motion.cardOffset)
-                .animation(Motion.animation(reduced ? Motion.reducedFade : Motion.cardShow)
-                    .delay(done && !reduced ? Double(index) * Motion.cardStep : 0), value: done)
-        }
-    }
-    private func cardIn(_ index: Int) -> some ViewModifier {
-        CardIn(index: index, done: settled, reduced: store.reduceMotion)
-    }
     private func detailHeader(_ section: PanelSection) -> some View {
         HStack(spacing: 9) {
             Button { store.detailSection = nil } label: {
@@ -168,7 +139,7 @@ struct PanelView: View {
         let snapshot = store.snapshot
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Combo").font(.system(size: 13, weight: .semibold))
+                Text("Combo").font(.system(size: 12, weight: .medium)).foregroundStyle(palette.mutedText)
                 Spacer()
                 Button(action: showSettings) {
                     Image(systemName: "gearshape.fill").font(.system(size: 13))
@@ -178,27 +149,31 @@ struct PanelView: View {
                             }
                         }
                 }.buttonStyle(PanelIconButtonStyle(size: CGSize(width: 30, height: 30)))
-                    .focusable().focusEffectDisabled().focused($focusedControl, equals: .settings).accessibilityIdentifier("panel-settings")
+                    .focusable().focused($focusedControl, equals: .settings).accessibilityIdentifier("panel-settings")
                     .onKeyPress(.space, phases: .down) { _ in
                         DispatchQueue.main.async { showSettings() }
                         return .handled
                     }
                     .foregroundStyle(palette.mutedText).help(L("设置…"))
                     .accessibilityLabel(L(updater.availableVersion == nil ? "设置" : "设置，有新版本可用"))
-            }.frame(height: 30).padding(.bottom, 14)
+            }.frame(height: 30).padding(.bottom, store.mediaVisible ? 10 : 4)
             if store.mediaVisible {
-                PanelMediaContent(store: store, track: store.mediaTrack).padding(.bottom, 20).modifier(cardIn(0))
+                PanelMediaContent(store: store, track: store.mediaTrack).padding(.bottom, 20)
                 separator.padding(.bottom, 20)
             }
-            HStack(alignment: .center, spacing: 0) {
-                sectionEntry(.battery, snapshot: snapshot).frame(minWidth: 0, maxWidth: .infinity).modifier(cardIn(1))
-                Rectangle().fill(palette.separator).frame(width: 0.5)
-                sectionEntry(.wifi, snapshot: snapshot).padding(.leading, 19).frame(minWidth: 0, maxWidth: .infinity).modifier(cardIn(2))
-            }.fixedSize(horizontal: false, vertical: true).padding(.bottom, 15)
+            let network = wifi.summary(route: snapshot.network)
+            HStack(alignment: .center, spacing: 10) {
+                if snapshot.showsBattery {
+                    sectionEntry(.battery, title: snapshot.batteryText,
+                                 detail: store.scene == .live ? battery.statusText : L("演示数据"))
+                    Rectangle().fill(palette.separator).frame(width: 0.5)
+                }
+                sectionEntry(.wifi, title: network.title, detail: network.detail)
+            }.fixedSize(horizontal: false, vertical: true).padding(.bottom, 12)
             separator
-            soundSection(snapshot: snapshot).padding(.top, 20).modifier(cardIn(3))
+            soundSection(snapshot: snapshot).padding(.top, 12)
             if !store.message.isEmpty {
-                Text(store.message.string).font(.system(size: 11)).foregroundStyle(.orange).padding(.top, 12)
+                Text(store.message.string).font(.system(size: 11)).foregroundStyle(palette.warning).padding(.top, 12)
             }
         }
     }
@@ -217,22 +192,28 @@ struct PanelView: View {
             }
         }
     }
-    private func sectionEntry(_ section: PanelSection, snapshot: Snapshot) -> some View {
+    private func disclosure(_ section: PanelSection) -> some View {
+        Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(hoveredSection == section ? palette.primaryText : palette.mutedText.opacity(0.75))
+            .accessibilityHidden(true)
+    }
+
+    private func sectionEntry(_ section: PanelSection, title: String, detail: String?) -> some View {
         Button { store.detailSection = section } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
                     CategoryIcon(symbol: section.symbol, color: section == .battery ? palette.iconGreen : palette.iconBlue)
                     Text(section.title).font(.system(size: 12, weight: .medium))
                     Spacer(minLength: 0)
-                }.padding(.bottom, 10)
-                Group {
-                    if section == .wifi { WiFiName(wifi: store.wifi) }
-                    else { Text(snapshot.batteryText).lineLimit(1) }
-                }.font(.system(size: section == .wifi ? 16 : 24, weight: section == .wifi ? .semibold : .medium))
-                    .monospacedDigit().frame(height: section == .wifi ? 24 : 27, alignment: .topLeading)
-                Text(section == .battery ? (store.scene == .live ? battery.statusText : L("演示数据")) : LKey(snapshot.network))
-                    .font(.system(size: 11)).foregroundStyle(palette.mutedText).lineLimit(2).padding(.top, 4)
-            }.frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                    disclosure(section)
+                }.padding(.bottom, 8)
+                Text(title).font(.system(size: section == .wifi ? 16 : 24, weight: section == .wifi ? .semibold : .medium))
+                    .lineLimit(1).minimumScaleFactor(0.85).monospacedDigit().help(title)
+                    .frame(height: 27, alignment: .leading)
+                if let detail {
+                    Text(detail).font(.system(size: 11)).foregroundStyle(palette.mutedText).lineLimit(2).padding(.top, 3)
+                }
+            }.frame(minWidth: 0, maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .contentShape(Rectangle())
                 .background(hoveredSection == section ? palette.hover : .clear, in: RoundedRectangle(cornerRadius: 8))
@@ -240,31 +221,33 @@ struct PanelView: View {
             .onHover { hoveredSection = $0 ? section : nil }
     }
     private func soundSection(snapshot: Snapshot) -> some View {
-        VStack(alignment: .leading, spacing: 13) {
+        VStack(alignment: .leading, spacing: 8) {
             Button { store.detailSection = .sound } label: {
-                HStack(spacing: 13) {
+                HStack(spacing: 11) {
                     DeviceGlyphIcon(glyph: OutputDeviceClassifier.glyph(for: snapshot.deviceKind, family: snapshot.audioIconFamily))
-                        .font(.system(size: 31)).symbolRenderingMode(.hierarchical).foregroundStyle(.white)
-                        .frame(width: 48, height: 48).background(palette.iconPurple, in: RoundedRectangle(cornerRadius: 14))
+                        .font(.system(size: 23)).symbolRenderingMode(.hierarchical).foregroundStyle(.white)
+                        .frame(width: 36, height: 36).background(palette.iconPurple, in: RoundedRectangle(cornerRadius: 10))
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(snapshot.output.string).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(snapshot.output.string)
-                        Text(L("声音输出")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                    }
+                    Text(snapshot.output.string).font(.system(size: 15, weight: .semibold)).lineLimit(1).help(snapshot.output.string)
                     Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(palette.mutedText)
-                }.frame(minHeight: 55).padding(.horizontal, 8).padding(.vertical, 6).contentShape(Rectangle())
+                    disclosure(.sound)
+                }.frame(minHeight: 40).padding(.horizontal, 8).padding(.vertical, 6).contentShape(Rectangle())
                     .background(hoveredSection == .sound ? palette.hover : .clear, in: RoundedRectangle(cornerRadius: 9))
             }.buttonStyle(.plain).pointerStyle(.link).focused($focusedControl, equals: .section(.sound))
-                .onHover { hoveredSection = $0 ? .sound : nil }.accessibilityLabel(L("声音详情"))
-            HStack(spacing: 8) {
-                muteButton(snapshot: snapshot, size: 28)
-                volumeSlider(snapshot: snapshot)
-                Text(snapshot.silenced ? L("静音") : snapshot.volume == nil ? "—" : snapshot.volumeText)
-                    .font(.system(size: 11)).foregroundStyle(palette.mutedText).monospacedDigit()
-                    .frame(width: 34, alignment: .trailing).allowsHitTesting(false)
+                .onHover { hoveredSection = $0 ? .sound : nil }.accessibilityLabel(L("声音详情")).accessibilityValue(snapshot.output.string)
+            if audio.selectedOutputID != 0 || store.scene != .live {
+                HStack(spacing: 8) {
+                    if audio.canMute || store.scene != .live { muteButton(snapshot: snapshot, size: 28) }
+                    if audio.canVolume || store.scene != .live {
+                        volumeSlider(snapshot: snapshot)
+                        Text(snapshot.silenced ? L("静音") : snapshot.volume == nil ? "—" : snapshot.volumeText)
+                            .font(.system(size: 11)).foregroundStyle(palette.mutedText).monospacedDigit()
+                            .frame(minWidth: 34, alignment: .trailing)
+                    } else {
+                        volumeNote(snapshot).padding(.leading, audio.canMute ? 0 : 8)
+                    }
+                }
             }
-            if store.scene == .live && !audio.canVolume { volumeNote }
             audioBattery()
         }
     }
@@ -282,17 +265,22 @@ struct PanelView: View {
             .disabled(store.scene != .live || !audio.canVolume || snapshot.volume == nil)
             .accessibilityLabel(L("系统音量")).overlay(volumeScroll)
     }
-    private var volumeNote: some View {
-        Text(audio.currentRouteInfo?.family == .appleTV ? L("电视音量请用遥控器") : L("设备音量请在设备上调节"))
+    private func volumeNote(_ snapshot: Snapshot) -> some View {
+        let tv = audio.currentRouteInfo?.family == .appleTV || snapshot.deviceKind == .airPlay(.appleTV)
+        let value = snapshot.silenced ? L("静音") : snapshot.volume == nil ? nil : snapshot.volumeText
+        return Text([value, tv ? L("电视音量请用遥控器") : L("设备音量请在设备上调节")].compactMap { $0 }.joined(separator: " · "))
             .font(.system(size: 11)).foregroundStyle(palette.mutedText)
     }
     private var volumeScroll: some View {
         VolumeScroll { event in
-            guard store.scene == .live, audio.canVolume, let current = audio.volume else { return }
-            audio.setVolume(scrollVolume(current: current, scrollingDelta: event.scrollingDeltaY,
-                                         precise: event.hasPreciseScrollingDeltas,
-                                         inverted: event.isDirectionInvertedFromDevice), isLive: true)
-        }.padding(-6)
+            guard store.scene == .live, audio.canVolume,
+                  let value = scrollVolume(current: audio.volume, scrollingDelta: event.scrollingDeltaY,
+                                           precise: event.hasPreciseScrollingDeltas,
+                                           phased: !event.phase.isEmpty || !event.momentumPhase.isEmpty,
+                                           inverted: event.isDirectionInvertedFromDevice) else { return false }
+            audio.setVolume(value, isLive: true)
+            return true
+        }
     }
     @ViewBuilder private func detail(_ section: PanelSection) -> some View {
         let snapshot = store.snapshot
@@ -300,28 +288,35 @@ struct PanelView: View {
         case .battery:
             BatteryDetail(store: store)
         case .wifi:
-            WiFiSection(wifi: store.wifi, hotspots: store.hotspots, connection: LKey(snapshot.network), active: store.screenActive,
-                        systemMessage: store.message.string, openSettings: { store.openSystemSettings("wifi") })
+            WiFiSection(wifi: wifi, hotspots: store.hotspots, route: snapshot.network, active: store.screenActive && store.panelVisible && store.scene == .live,
+                        systemMessage: store.message.string, openSettings: { store.openSystemSettings("wifi") },
+                        openLocationSettings: { store.openSystemSettings("location") })
         case .sound:
             VStack(alignment: .leading, spacing: PanelGeometry.groupSpacing) {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text(snapshot.silenced ? L("静音") : snapshot.volumeText)
-                            .font(.system(size: 38, weight: .semibold)).monospacedDigit().tracking(-0.95)
-                        Spacer()
-                        muteButton(snapshot: snapshot, size: 32)
+                    if audio.canVolume || store.scene != .live {
+                        HStack {
+                            Text(snapshot.silenced ? L("静音") : snapshot.volumeText)
+                                .font(.system(size: 38, weight: .semibold)).monospacedDigit().tracking(-0.95)
+                            Spacer()
+                            if audio.canMute || store.scene != .live { muteButton(snapshot: snapshot, size: 32) }
+                        }
+                        volumeSlider(snapshot: snapshot)
                     }
-                    volumeSlider(snapshot: snapshot)
+                    let readOnly = store.scene == .live && !audio.canVolume
                     HStack(spacing: 7) {
                         DeviceGlyphIcon(glyph: OutputDeviceClassifier.glyph(for: snapshot.deviceKind, family: snapshot.audioIconFamily)).font(.system(size: 15))
-                        Text(snapshot.output.string).lineLimit(1).help(snapshot.output.string).accessibilityLabel(snapshot.output.string)
-                    }.font(.system(size: 12)).foregroundStyle(palette.mutedText)
+                        Text(snapshot.output.string).lineLimit(2).help(snapshot.output.string)
+                        if readOnly && audio.canMute {
+                            Spacer()
+                            muteButton(snapshot: snapshot, size: 32)
+                        }
+                    }.font(readOnly ? .system(size: 16, weight: .semibold) : .system(size: 12))
+                        .foregroundStyle(readOnly ? palette.primaryText : palette.mutedText)
+                    if readOnly && audio.selectedOutputID != 0 { volumeNote(snapshot) }
                     audioBattery(detailed: true)
                     if store.scene != .live {
                         Text(L("演示数据 · 不改变系统状态")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
-                    } else if !audio.canVolume { volumeNote }
-                    else if !audio.canMute {
-                        Text(L("当前设备不支持此设置。")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
                     }
                 }
                 SoundOutputs(store: store)

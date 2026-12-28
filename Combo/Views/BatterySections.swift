@@ -9,9 +9,11 @@ struct EnergyAppsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text(L("使用大量能源的 App")).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedText)
+                Text(L("高耗能应用")).font(.system(size: 11, weight: .medium)).foregroundStyle(palette.mutedText)
                 Spacer()
-                Button(L("耗电应用"), action: openActivityMonitor).buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(palette.accent)
+                Button(action: openActivityMonitor) {
+                    Label(L("打开活动监视器"), systemImage: "arrow.up.right").labelStyle(.trailingIcon)
+                }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(palette.accent)
             }
             switch control.state {
             case .loading:
@@ -20,7 +22,7 @@ struct EnergyAppsSection: View {
                 Text(L("暂时无法获取能耗信息")).foregroundStyle(palette.mutedText)
             case .available(let apps):
                 if apps.isEmpty {
-                    Text(L("没有使用大量能耗的 App")).foregroundStyle(palette.mutedText)
+                    Text(L("当前没有高耗能应用")).foregroundStyle(palette.mutedText)
                 } else {
                     ForEach(Array(apps.prefix(EnergyApps.displayLimit))) { app in
                         Button(action: openActivityMonitor) {
@@ -32,7 +34,7 @@ struct EnergyAppsSection: View {
                                 Spacer(minLength: 0)
                                 Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(palette.mutedText)
                             }.frame(minHeight: 32)
-                        }.buttonStyle(PanelRowButtonStyle()).pointerStyle(.link).accessibilityLabel(app.name + "，" + L("耗电应用"))
+                        }.buttonStyle(PanelRowButtonStyle()).pointerStyle(.link).accessibilityLabel(app.name).accessibilityHint(L("打开活动监视器"))
                     }
                 }
             }
@@ -63,7 +65,8 @@ struct ChargeFullSection: View {
                 }
             }.frame(minHeight: 38)
             if eligible {
-                Text(L("临时解除手动上限。恢复由 macOS 管理，退出 Combo 不会取消。"))
+                Text(enabled || control.busy ? L("临时解除手动上限。恢复由 macOS 管理，退出 Combo 不会取消。")
+                     : L("立即充满电暂不可用，请查看电池设置。"))
                     .font(.system(size: 11)).foregroundStyle(palette.mutedText)
             }
         }.font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
@@ -134,7 +137,7 @@ struct BatteryDetail: View {
             }
             situation
             if live {
-                if battery.hasInternalBattery && battery.level != nil {
+                if battery.hasInternalBattery == true && battery.level != nil {
                     PowerModeSection(control: power, source: battery.onAC.map { $0 ? .adapter : .battery }) { battery.refreshBattery() }
                 }
                 EnergyAppsSection(control: battery.energyApps, openActivityMonitor: { store.openActivityMonitor() })
@@ -148,18 +151,14 @@ struct BatteryDetail: View {
         }
         if store.scene != .live {
             DetailSituation(text: L("演示数据 · 不改变系统状态"), actionTitle: L("返回本机状态"), action: { store.scene = .live })
-        } else if !battery.hasInternalBattery || battery.level == nil {
-            DetailSituation(text: L("本机没有可读取的内置电池。"))
+        } else if battery.level == nil {
+            DetailSituation(text: L("电量暂不可用"))
         } else {
             let rows = Self.operationFeedback(chargeBusy: charge.busy, chargeMessage: charge.message.string,
                                               powerBusy: power.busy, powerMessage: power.message.string)
             ForEach(rows.indices, id: \.self) { rows[$0] }
-            if rows.isEmpty {
-                if charge.snapshot?.supported != true {
-                    DetailSituation(text: L("当前系统无法提供此操作。"), actionTitle: L("电池设置…"), action: { store.openSystemSettings("battery") })
-                } else if case .unknown = battery.chargeLimit {
-                    DetailSituation(text: L("无法读取充电上限，立即充满电不可用。"))
-                }
+            if rows.isEmpty, battery.onAC == true, battery.isCharging == false, case .unknown = battery.chargeLimit {
+                DetailSituation(text: L("无法读取充电上限，立即充满电不可用。"))
             }
         }
     }

@@ -14,7 +14,7 @@ struct ComboIcon: View {
     @Environment(\.colorScheme) var scheme
     private var reducedMotion: Bool { reduced || snapshot.reducedMotion }
     private var eventDuration: Double {
-        IconTransition.Timing.eventDuration(event: previewScene?.event ?? .power, reducedMotion: reducedMotion)
+        IconTransition.Timing.eventDuration(previewScene?.event ?? .power)
     }
     private func display(at time: Double) -> Snapshot {
         var value = snapshot
@@ -43,7 +43,7 @@ struct ComboIcon: View {
                     transition.update(IconContent(value), at: frameTime, reducedMotion: reducedMotion)
                     bottomTransition.update(value, animate: animate, at: frameTime, reducedMotion: reducedMotion)
                 }
-        }.accessibilityLabel(L("\(current.centerHintText)电量 \(snapshot.batteryText)，\(LKey(snapshot.network))，音量 \(snapshot.volumeText)"))
+        }.accessibilityLabel(current.statusDescription)
             .onChange(of: IconContent(snapshot), initial: true) { old, content in
                 let now = Date.timeIntervalSinceReferenceDate
                 if !old.sameState(as: content) || transition.target == nil { eventStarted = now }

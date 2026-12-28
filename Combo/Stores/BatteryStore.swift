@@ -10,7 +10,9 @@ import IOKit.ps
     @Published var maximumCapacity: Int?
     @Published var lowPowerMode = false
     @Published var onAC: Bool?
-    @Published var hasInternalBattery = false
+    // An unreadable sample must not make an existing battery disappear.
+    @Published var hasInternalBattery: Bool?
+    var showsBattery: Bool { hasInternalBattery != false }
     @Published var isCharging: Bool?
     @Published var isCharged: Bool?
     @Published var limitBlocked: Bool?
@@ -63,16 +65,18 @@ import IOKit.ps
         }
     }
     func refreshBattery() {
-        hasInternalBattery = false
         level = nil; charging = false; plugged = false
         health = "未提供"
         onAC = nil; isCharging = nil; isCharged = nil; limitBlocked = nil
         lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
+        var detected: Bool?
         if let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(), let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] {
-            var found = false
+            detected = false
             for item in list {
-                guard let d = IOPSGetPowerSourceDescription(info, item)?.takeUnretainedValue() as? [String: Any], d[kIOPSTypeKey] as? String == kIOPSInternalBatteryType else { continue }
-                found = true
+                guard let d = IOPSGetPowerSourceDescription(info, item)?.takeUnretainedValue() as? [String: Any],
+                      let type = d[kIOPSTypeKey] as? String else { detected = nil; continue }
+                guard type == kIOPSInternalBatteryType else { continue }
+                detected = true
                 if let current = d[kIOPSCurrentCapacityKey] as? Double, let max = d[kIOPSMaxCapacityKey] as? Double, max > 0 { level = min(1, Swift.max(0, current / max)) } else { level = nil }
                 isCharging = d[kIOPSIsChargingKey] as? Bool
                 isCharged = d[kIOPSIsChargedKey] as? Bool
@@ -84,13 +88,13 @@ import IOKit.ps
                 if let healthValue = d[kIOPSBatteryHealthKey] as? String {
                     health = healthValue == kIOPSGoodValue ? "良好" : healthValue == kIOPSFairValue ? "一般" : healthValue == kIOPSPoorValue ? "需检修" : "未提供"
                 }
+                break
             }
-            hasInternalBattery = found
-            if !found { level = nil }
         }
         let powerChanged = powerChange.update(onAC: onAC)
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
         if service != 0 {
+            detected = true
             defer { IOObjectRelease(service) }
             if let data = IORegistryEntryCreateCFProperty(service, "ChargerData" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any],
                let reason = data["NotChargingReason"] as? NSNumber {
@@ -98,8 +102,10 @@ import IOKit.ps
                 limitBlocked = reason.uint64Value & 0x1000000 != 0
             }
         }
+        if hasInternalBattery != true, let detected { hasInternalBattery = detected }
+        guard showsBattery else { onUpdate?(); return }
         refreshChargeLimit()
-        capacityReader.refresh(hasInternalBattery: hasInternalBattery) { [weak self] value in self?.maximumCapacity = value }
+        capacityReader.refresh(hasInternalBattery: hasInternalBattery == true) { [weak self] value in self?.maximumCapacity = value }
         Task { await powerMode.refresh() }
         chargeControl.refresh()
         onUpdate?()

@@ -16,7 +16,23 @@ assert len(defaults) == 1
 assert defaults[0].get("reference") == "container:Tests/ComboBackgroundTests.xctestplan"
 background = json.loads((ROOT / "Tests/ComboBackgroundTests.xctestplan").read_text())
 full = json.loads((ROOT / "Tests/ComboTests.xctestplan").read_text())
-assert [target["target"]["name"] for target in background["testTargets"]] == ["ComboTests"]
+unit, host = background["testTargets"]
+assert unit["target"]["name"] == "ComboTests" and "selectedTests" not in unit
+assert host["target"]["name"] == "ComboIntegrationTests"
+# Swift Testing needs nested suites. Slash-separated XCTest paths silently select zero cases.
+root, = host["selectedTests"]["suites"]
+assert root["name"] == "IntegrationTests"
+assert {suite["name"]: suite["testFunctions"] for suite in root["suites"]} == {
+    "ApplicationMenuTests": ["testStatusMenuActionsAndLocalization()"],
+    "DetailFeedbackTests": ["testIndependentBatteryFeedback()", "testWiFiFailureRecoveryAndBusyFeedback()", "testWiFiPermissionRecovery()"],
+    "LocalizationTests": ["testBilingualResourcesAndPermissionDescriptions()"],
+    "SettingsPreferencesTests": ["testIconPreviewCatalogAndVariants()"],
+    "StoreIsolationTests": [
+        "testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint()",
+        "testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()",
+        "testNetworkWarningInterruptsPassiveHintsOnly()",
+    ],
+}
 assert all(not target["parallelizable"] for target in background["testTargets"])
 assert {target["target"]["name"] for target in full["testTargets"]} == {"ComboTests", "ComboIntegrationTests"}
 assert any(plan.get("reference") == "container:Tests/ComboTests.xctestplan" for plan in plans)

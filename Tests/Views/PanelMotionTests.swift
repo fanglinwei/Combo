@@ -22,9 +22,15 @@ extension IntegrationTests {
             delegate.updatePanelHeight(800)
             try await Task.sleep(for: .milliseconds(350))
             let visible = try #require(panel.screen?.visibleFrame)
-            #expect(abs(panel.frame.height - min(800, visible.height - 16)) < 1,
+            let button = try #require(delegate.status.button)
+            let statusWindow = try #require(button.window)
+            let anchor = statusWindow.convertToScreen(button.convert(button.bounds, to: nil))
+            let top = min(visible.maxY, anchor.minY) - 8
+            #expect(abs(panel.frame.height - min(800, top - visible.minY - 8)) < 1,
                     "An earlier empty-result resize must not overwrite the restored device list's height: \(panel.frame)")
-            #expect(abs(panel.frame.maxY - (visible.maxY - 8)) < 1)
+            #expect(abs(panel.frame.maxY - top) < 1)
+            let expectedX = min(max(anchor.midX - panel.frame.width / 2, visible.minX + 8), visible.maxX - panel.frame.width - 8)
+            #expect(abs(panel.frame.minX - expectedX) < 1)
 
             delegate.store.reduceMotion = true
             delegate.updatePanelHeight(450)
@@ -92,6 +98,7 @@ extension IntegrationTests {
             delegate.togglePanel()
             #expect(delegate.store.panelExpanded, "Closing must preserve expanded content until the window is hidden")
             try await Task.sleep(for: .milliseconds(35))
+            #expect(abs(panel.frame.minX - resting.minX) < 1, "Dismissal fades in place")
             delegate.togglePanel()
             #expect(delegate.store.panelExpanded, "Reversing a close must preserve already expanded content")
             #expect(delegate.store.panelVisible && delegate.panel === panel && panel.contentView === hosting,
@@ -101,6 +108,12 @@ extension IntegrationTests {
                    "A stale close completion must not hide a reopened panel: visible=\(panel.isVisible), alpha=\(panel.alphaValue), expanded=\(delegate.store.panelExpanded), panelVisible=\(delegate.store.panelVisible), frame=\(panel.frame), resting=\(resting), reduced=\(delegate.store.reduceMotion)")
 
             delegate.togglePanel()
+            try await Task.sleep(for: .milliseconds(35))
+            delegate.togglePanel()
+            try await Task.sleep(for: .milliseconds(35))
+            delegate.togglePanel()
+            try await Task.sleep(for: .milliseconds(35))
+            #expect(panel.isVisible && delegate.store.panelExpanded, "Only the latest dismissal may hide the panel")
             try await Task.sleep(for: .milliseconds(500))
             #expect(!panel.isVisible)
             delegate.togglePanel()
@@ -125,7 +138,7 @@ extension IntegrationTests {
             #expect(panel.isVisible && panel.alphaValue > 0.99 && abs(panel.frame.minX - reducedStart.minX) < 1,
                    "Reduced opening: visible=\(panel.isVisible), alpha=\(panel.alphaValue), x=\(reducedStart.minX)→\(panel.frame.minX), reduced=\(delegate.store.reduceMotion)")
             #expect(delegate.store.panelExpanded, "Reduced motion must also signal entrance completion")
-            #expect(Motion.cardShow + 3 * Motion.cardStep < 0.3)
+            #expect(Motion.panelDismiss < Motion.panelReveal && Motion.panelReveal <= 0.22)
 
             // 不启动网络浏览器或要求前台焦点，模拟等待中的系统授权窗口。
             fixture.permissionVisible = true

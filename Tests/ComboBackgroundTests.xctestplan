@@ -3,12 +3,10 @@
     {
       "id": "a2903a6b-d2f0-4398-b3f7-393b3a711545",
       "name": "Default",
-      "options": {
-      }
+      "options": {}
     }
   ],
-  "defaultOptions": {
-  },
+  "defaultOptions": {},
   "testTargets": [
     {
       "target": {
@@ -25,9 +23,49 @@
         "name": "ComboIntegrationTests"
       },
       "parallelizable": false,
-      "selectedTests": [
-        "IntegrationTests/StoreIsolationTests/testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()"
-      ]
+      "selectedTests": {
+        "suites": [
+          {
+            "name": "IntegrationTests",
+            "suites": [
+              {
+                "name": "ApplicationMenuTests",
+                "testFunctions": [
+                  "testStatusMenuActionsAndLocalization()"
+                ]
+              },
+              {
+                "name": "DetailFeedbackTests",
+                "testFunctions": [
+                  "testIndependentBatteryFeedback()",
+                  "testWiFiFailureRecoveryAndBusyFeedback()",
+                  "testWiFiPermissionRecovery()"
+                ]
+              },
+              {
+                "name": "LocalizationTests",
+                "testFunctions": [
+                  "testBilingualResourcesAndPermissionDescriptions()"
+                ]
+              },
+              {
+                "name": "SettingsPreferencesTests",
+                "testFunctions": [
+                  "testIconPreviewCatalogAndVariants()"
+                ]
+              },
+              {
+                "name": "StoreIsolationTests",
+                "testFunctions": [
+                  "testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint()",
+                  "testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()",
+                  "testNetworkWarningInterruptsPassiveHintsOnly()"
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "version": 1

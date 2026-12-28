@@ -1,5 +1,30 @@
 import Foundation
 
+extension Snapshot {
+    func iconExplanation(animate: Bool) -> String {
+        let center: String
+        switch IconContent(self).kind {
+        case .volume: center = L("音量") + " " + (silenced ? "0%" : volumeText)
+        case .battery: center = L("电量") + " " + batteryText
+        case .headphones: center = output.string
+        case .plugged: center = L("已接入电源")
+        case .unplugged: center = L("已断开电源")
+        default: center = LKey(network)
+        }
+        let bottom: String
+        switch bottomState(muted: silenced, adjusting: adjusting, playing: playing, animate: animate) {
+        case .muted: bottom = L("静音")
+        case .playing: bottom = L("音柱表示正在播放")
+        case .volume: bottom = volume == nil ? L("音量不可用") : L("音量圆点") + " " + volumeText
+        }
+        var lines = [L("中央") + " · " + center, L("底部") + " · " + bottom]
+        if showsBattery {
+            lines.insert(L("外圈") + " · " + L("电量") + " " + batteryText + (charging ? " · " + L("正在充电") : ""), at: 0)
+        }
+        return lines.joined(separator: "\n")
+    }
+}
+
 struct IconPreviewVariant {
     let titleKey: String
     let snapshot: Snapshot

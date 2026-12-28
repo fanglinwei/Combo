@@ -12,23 +12,24 @@ struct IconPreviewView: View {
     @Environment(\.comboPalette) private var palette
 
     private var snapshot: Snapshot { selected?.variants[variant].snapshot ?? store.snapshot(for: .live) }
-    private var title: String { selected?.title ?? L("当前状态") }
+    private var title: String { selected?.title ?? L("我的当前状态") }
     private var description: String {
         selected?.variants[variant].detail ?? selected?.detail
-            ?? L("电量 \(snapshot.batteryText) · \(LKey(snapshot.network)) · 音量 \(snapshot.volumeText)")
+            ?? snapshot.iconExplanation(animate: store.animate)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Button(action: close) { Label(L("返回外观"), systemImage: "chevron.left") }
-                    .accessibilityIdentifier("icon-preview-back")
+                    .keyboardShortcut(.cancelAction).accessibilityIdentifier("icon-preview-back")
                 Spacer()
-                Button(L("当前状态")) { variant = 0; selected = nil }
-                    .accessibilityAddTraits(selected == nil ? .isSelected : [])
+                if selected != nil {
+                    Button(L("我的当前状态")) { variant = 0; selected = nil }
+                }
             }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(palette.accent)
             HStack {
-                Text(L("效果预览")).font(.system(size: 13, weight: .semibold))
+                Text(L("图标含义")).font(.system(size: 13, weight: .semibold))
                 Spacer()
                 Text(L("\(IconPreviewGroup.sceneCount) 种")).font(.system(size: 11)).foregroundStyle(palette.mutedText)
             }
@@ -38,7 +39,7 @@ struct IconPreviewView: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(title).font(.system(size: 13, weight: .semibold))
-                        Text(description).font(.system(size: 11)).foregroundStyle(palette.mutedText)
+                        Text(description).font(.system(size: 12)).lineSpacing(2).foregroundStyle(palette.mutedText)
                             .fixedSize(horizontal: false, vertical: true)
                         if let selected, selected.variants.count > 1 {
                             Picker(L("变体"), selection: $variant) {
@@ -104,7 +105,12 @@ struct IconPreviewView: View {
     private var groups: some View {
         HStack(spacing: 3) {
             ForEach(IconPreviewGroup.allCases) { item in
-                Button { group = item } label: {
+                Button {
+                    guard group != item else { return }
+                    variant = 0
+                    selected = nil
+                    group = item
+                } label: {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: 5) { Text(item.title); Text(item.scenes.count.formatted()) }
                         VStack(spacing: 2) { Text(item.title); Text(item.scenes.count.formatted()) }
@@ -115,7 +121,7 @@ struct IconPreviewView: View {
                         .contentShape(RoundedRectangle(cornerRadius: 8))
                 }.buttonStyle(.plain).onHover { hoveredGroup = $0 ? item : nil }
                     .accessibilityAddTraits(group == item ? .isSelected : [])
-                    .accessibilityLabel(L("\(item.title)，\(item.scenes.count) 种效果"))
+                    .accessibilityLabel(L("\(item.title)，\(item.scenes.count) 种状态"))
             }
         }.accessibilityElement(children: .contain).accessibilityLabel(L("效果分组"))
     }
