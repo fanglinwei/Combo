@@ -16,6 +16,7 @@ import IOKit.ps
     @Published var isCharging: Bool?
     @Published var isCharged: Bool?
     @Published var limitBlocked: Bool?
+    @Published private var estimatedMinutes: Int?
     @Published var chargeLimit: ChargeLimit = .unknown
     @Published var displayEnabled: Bool {
         didSet {
@@ -39,7 +40,7 @@ import IOKit.ps
     var monitoringAvailable: Bool { batterySource != nil }
     var sourceText: String { onAC.map { $0 ? L("电源适配器") : L("电池") } ?? L("无法判断") }
     var statusText: String {
-        batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked, limit: chargeLimit)
+        batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked, limit: chargeLimit, minutes: estimatedMinutes)
     }
     func canRequestFullCharge(scene: Scene) -> Bool {
         canChargeToFull(scene: scene, onAC: onAC, charging: isCharging,
@@ -65,6 +66,7 @@ import IOKit.ps
         }
     }
     func refreshBattery() {
+        estimatedMinutes = nil
         level = nil; charging = false; plugged = false
         health = "未提供"
         onAC = nil; isCharging = nil; isCharged = nil; limitBlocked = nil
@@ -82,6 +84,11 @@ import IOKit.ps
                 isCharged = d[kIOPSIsChargedKey] as? Bool
                 if let source = d[kIOPSPowerSourceStateKey] as? String {
                     onAC = source == kIOPSACPowerValue ? true : source == kIOPSBatteryPowerValue ? false : nil
+                }
+                if onAC == false, isCharging == false {
+                    estimatedMinutes = d[kIOPSTimeToEmptyKey] as? Int
+                } else if onAC == true, isCharging == true {
+                    estimatedMinutes = d[kIOPSTimeToFullChargeKey] as? Int
                 }
                 charging = isCharging ?? false
                 plugged = onAC ?? false
@@ -112,7 +119,8 @@ import IOKit.ps
         if powerChanged { onPowerChange?() }
     }
     private func refreshChargeLimit() {
-        guard chargeLimitProcess == nil else { return }
+        chargeLimitTimeout?.cancel()
+        if let previous = chargeLimitProcess, previous.isRunning { previous.terminate() }
         chargeLimit = .loading
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")

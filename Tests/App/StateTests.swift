@@ -3,6 +3,26 @@ import Foundation
 
 struct StateTests {
     @Test
+    func testBatteryEstimatesRespectSourceAndLimit() {
+        func text(_ minutes: Int?, charging: Bool = false, limit: ChargeLimit = .none) -> String {
+            batteryChargeText(onAC: charging, charging: charging, charged: false, limitBlocked: false, limit: limit, minutes: minutes)
+        }
+        #expect(text(272) == "预计可用 4 小时 32 分钟")
+        #expect(text(60) == "预计可用 1 小时")
+        #expect(text(1) == "预计可用 1 分钟")
+        #expect(text(28, charging: true) == "预计 28 分钟后充满")
+        for limit in [ChargeLimit.unknown, .loading, .value(80), .conflicting] {
+            #expect(text(28, charging: true, limit: limit) == "正在充电")
+        }
+        for minutes in [nil, -1, 0] as [Int?] {
+            #expect(text(minutes) == "正在使用电池")
+            #expect(text(minutes, charging: true) == "正在充电")
+        }
+        #expect(batteryChargeText(onAC: true, charging: false, charged: false, limitBlocked: true,
+                                  limit: .value(80), minutes: 272) == "已充电至 80% 上限")
+    }
+
+    @Test
     func testAudioOutputChangesIgnoreInitialAndRepeatedReads() {
         var change = AudioOutputChange()
         let reads: [(UInt32, Bool)] = [(11, false), (11, false), (22, true), (22, false), (33, true), (11, true)]

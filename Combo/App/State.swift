@@ -281,8 +281,19 @@ func parseChargeLimit(_ output: String) -> ChargeLimit {
     return limits.count == 1 ? .value(limits.first!) : .conflicting
 }
 
-func batteryChargeText(onAC: Bool?, charging: Bool?, charged: Bool?, limitBlocked: Bool?, limit: ChargeLimit) -> String {
+func batteryChargeText(onAC: Bool?, charging: Bool?, charged: Bool?, limitBlocked: Bool?,
+                       limit: ChargeLimit, minutes: Int? = nil) -> String {
     guard let onAC else { return L("充电状态无法判断") }
+    if let minutes, minutes > 0, charging == onAC, charged != true, limitBlocked != true {
+        let hours = minutes / 60, remainder = minutes % 60
+        var parts: [String] = []
+        if hours > 0 { parts.append(hours == 1 ? L("1 小时") : L("\(hours) 小时")) }
+        if remainder > 0 { parts.append(remainder == 1 ? L("1 分钟") : L("\(remainder) 分钟")) }
+        let duration = parts.joined(separator: " ")
+        if !onAC { return L("预计可用 \(duration)") }
+        // IOKit gives time to full, not time to a manual charge limit.
+        if limit == .none || limit == .value(100) { return L("预计 \(duration)后充满") }
+    }
     if !onAC { return L("正在使用电池") }
     guard let charging else { return L("充电状态无法判断") }
     if charging { return L("正在充电") }
