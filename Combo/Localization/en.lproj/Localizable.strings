@@ -659,3 +659,15 @@
 "将开启播放动效，并隐藏悬停提示中的曲目和网络名称。" = "Playback animation will be enabled. Track and network names will be hidden in the tooltip.";
 "耳机" = "Headphones";
 "正在播放" = "Now Playing";
+"快捷键" = "Keyboard Shortcuts";
+"显示或隐藏总览" = "Show or Hide Overview";
+"打开声音详情" = "Open Sound Details";
+"未生效" = "Inactive";
+"请按组合键…" = "Press a shortcut…";
+"录入快捷键" = "Record Shortcut";
+"清除快捷键" = "Clear Shortcut";
+"使用 ⌘、⌥ 或 ⌃ 组合键，按 Esc 取消。如与其他应用冲突，请更换组合。" = "Include ⌘, ⌥ or ⌃. Press Esc to cancel. If another app uses the shortcut, choose another one.";
+"请同时按下 ⌘、⌥ 或 ⌃ 和一个普通按键。" = "Press a key together with ⌘, ⌥ or ⌃.";
+"此快捷键已被使用，请更换组合。" = "This shortcut is already in use. Choose another one.";
+"无法注册快捷键，请更换组合。" = "Could not register the shortcut. Choose another one.";
+"空格" = "Space";

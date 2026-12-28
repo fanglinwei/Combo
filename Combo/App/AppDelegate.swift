@@ -86,6 +86,8 @@ final class ComboPanel: NSPanel {
             let active = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
             Task { @MainActor in self?.applyGuideLevel(active: active) }
         }
+        store.shortcuts.onPress = { [weak self] action in self?.performShortcut(action) }
+        store.shortcuts.start()
         updateIcon()
         let showSettings = OnboardingState.showsGuide() || CommandLine.arguments.contains("--settings")
         if showSettings {
@@ -159,6 +161,22 @@ final class ComboPanel: NSPanel {
         status.button?.image = image
         let highlight = panelHighlight.value(at: now)
         status.button?.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.22 * highlight).cgColor
+    }
+    private func performShortcut(_ action: PanelShortcut) {
+        guard store.screenActive, !store.permissionPromptActive, NSApp.modalWindow == nil else { return }
+        switch action.command(visible: store.panelVisible, section: store.detailSection) {
+        case .close: closePanel()
+        case .show(let section):
+            if !store.panelVisible {
+                guard let window = status.button?.window, window.isOnActiveSpace,
+                      let screen = window.screen, let anchor = statusAnchor, screen.frame.intersects(anchor) else { return }
+                store.detailSection = section
+                togglePanel()
+            } else {
+                store.detailSection = section
+            }
+            panel?.makeKeyAndOrderFront(nil)
+        }
     }
     @objc func statusItemClicked() {
         if let event = NSApp.currentEvent,
@@ -603,6 +621,7 @@ final class ComboPanel: NSPanel {
         }
     }
     func applicationWillTerminate(_ notification: Notification) {
+        store.shortcuts.stop()
         languageChange?.cancel()
         detailChange?.cancel()
         settingsAction = nil

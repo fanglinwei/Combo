@@ -5,6 +5,56 @@ import AppKit
 
 extension IntegrationTests {
     struct ApplicationMenuTests {
+        @Test @MainActor
+        func testShortcutActionsAndRegistration() throws {
+            for section in [PanelSection?.none, .wifi, .battery, .sound] {
+                #expect(PanelShortcut.overview.command(visible: false, section: section) == .show(nil))
+                #expect(PanelShortcut.sound.command(visible: false, section: section) == .show(.sound))
+                #expect(PanelShortcut.overview.command(visible: true, section: section) == (section == nil ? .close : .show(nil)))
+                #expect(PanelShortcut.sound.command(visible: true, section: section) == (section == .sound ? .close : .show(.sound)))
+            }
+            let suite = "Combo.Keys.\(UUID())"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let keys = GlobalShortcuts(defaults: defaults)
+            var released = 0
+            var presses = 0
+            keys.restore { _, binding in
+                guard binding.code != 12 else { return nil }
+                return { released += 1 }
+            }
+            keys.onPress = { _ in presses += 1 }
+            let first = ShortcutKey(code: 8, modifiers: [.command, .shift], label: "C")
+            keys.assign(.init(code: 8, modifiers: [.shift], label: "C"), to: .overview)
+            #expect(keys.bindings.isEmpty)
+            #expect(!ShortcutKey(code: 36, modifiers: .option, label: "\r").valid)
+            keys.assign(first, to: .overview)
+            keys.assign(first, to: .sound)
+            #expect(keys.bindings[.sound] == nil)
+            keys.assign(.init(code: 12, modifiers: .command, label: "Q"), to: .overview)
+            #expect(keys.bindings[.overview] == first && released == 0)
+            keys.handle(.overview, pressed: true)
+            keys.handle(.overview, pressed: true)
+            #expect(presses == 1)
+            keys.handle(.overview, pressed: false)
+            keys.handle(.overview, pressed: true)
+            #expect(presses == 2)
+            keys.assign(.init(code: 17, modifiers: .option, label: "T"), to: .sound)
+            #expect(keys.bindings.count == 2)
+            keys.clear(.sound)
+            #expect(released == 1)
+            keys.stop()
+            #expect(released == 2)
+            let restored = GlobalShortcuts(defaults: defaults)
+            restored.restore { _, _ in nil }
+            #expect(restored.bindings[.overview] == first && restored.inactive.contains(.overview))
+            restored.clear(.overview)
+            #expect(restored.bindings.isEmpty && restored.inactive.isEmpty)
+            let fresh = GlobalShortcuts(defaults: defaults)
+            fresh.restore { _, _ in { } }
+            #expect(fresh.bindings.isEmpty)
+        }
+
         @Test
         @MainActor
         func testStatusMenuActionsAndLocalization() throws {

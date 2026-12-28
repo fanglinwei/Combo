@@ -6,6 +6,36 @@ import SwiftUI
 
 extension IntegrationTests {
     struct SettingsLayoutTests {
+        @Test @MainActor
+        func testNetworkAndShortcutLayoutsWithoutWindows() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            store.wifi.powerOn = false
+            let addresses = [LocalAddress(version: "IPv4", interface: "en0", value: "192.0.2.100"),
+                             LocalAddress(version: "IPv6", interface: "en1", value: "2001:db8:1234:5678:1234:5678:abcd:1234")]
+            for language in [AppLanguage.simplifiedChinese, .english] {
+                Localization.shared.selection = language
+                for dark in [false, true] {
+                    let palette = ComboPalette.settings(isDark: dark)
+                    let view = VStack(spacing: 24) {
+                        ShortcutSettings(shortcuts: store.shortcuts).frame(width: 500)
+                        WiFiSection(wifi: store.wifi, hotspots: store.hotspots, route: "多条网络路径",
+                                    addresses: addresses, copyAddress: { _ in false }, active: false,
+                                    systemMessage: "", openSettings: {}, openLocationSettings: {})
+                            .frame(width: PanelView.width - 52)
+                    }
+                    .font(.system(size: 13)).controlSize(.small).padding(20)
+                    .foregroundStyle(palette.primaryText).background(palette.canvasTop)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+                    .environment(\.comboPalette, palette).environment(\.panelReduceMotion, true)
+                    let image = try #require(ImageRenderer(content: view).cgImage)
+                    #expect(image.width == 540 && (280...620).contains(image.height))
+                    let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                    Attachment.record(png, named: "network-keys-\(language.rawValue)-\(dark ? "dark" : "light").png")
+                }
+            }
+        }
+
         @Test
         @MainActor
         func testHelpDisclosureLayoutAcrossStatesAndPalettes() async throws {

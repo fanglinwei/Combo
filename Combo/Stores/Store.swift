@@ -42,6 +42,7 @@ enum SystemPermissionAlert {
         didSet { UserDefaults.standard.set(showHoverNames, forKey: "showHoverNames") }
     }
     private var summaryUpdates: AnyCancellable?
+    let shortcuts = GlobalShortcuts()
     let battery = BatteryStore()
     let audio: AudioStore
     let hotspots = HotspotControl()
