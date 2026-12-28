@@ -8,39 +8,33 @@ extension IntegrationTests {
     struct StoreIsolationTests {
         @Test @MainActor
         func testHoverPrivacyAndLiveOutput() throws {
-            let defaults = UserDefaults.standard
-            defaults.removeObject(forKey: "showHoverWiFiName")
-            defaults.removeObject(forKey: "showHoverTrackName")
             let store = Store(monitorsSystem: false)
             defer { store.stop() }
             store.live = Snapshot(battery: 0.76, network: "Wi-Fi", volume: 0.38, output: "Headphones", playing: true)
             store.wifi.currentSSID = "Private"
-            store.mediaTrack = MediaTrack(title: "Song\n" + String(repeating: "🎧", count: 50), artist: "", source: "",
+            let title = "Song " + String(repeating: "🎧", count: 50)
+            store.mediaTrack = MediaTrack(title: title, artist: "Alice\nLee", source: "",
                                           bundleIdentifier: nil, playing: true, artwork: nil)
             func summary() -> String { store.menuBarSummary.accessibilityLabel }
-            #expect(store.showHoverWiFiName && !store.showHoverTrackName)
-            #expect(!summary().contains("Song") && !summary().contains("Private"))
-            #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
-            #expect(summary().contains("Headphones") && summary().contains("38%"))
-            #expect(summary().contains("76%"))
-            store.showHoverWiFiName = false
-            store.showHoverTrackName = true
-            let restored = Store(monitorsSystem: false)
-            defer { restored.stop() }
-            #expect(!restored.showHoverWiFiName && restored.showHoverTrackName)
-            #expect(summary().contains("Song " + String(repeating: "🎧", count: 26) + "…"))
+            #expect(store.menuBarSummary.track == "Alice Lee – " + title)
+            #expect(summary().hasPrefix(L("正在播放") + "  Alice Lee – " + title))
             #expect(!summary().contains("Private"))
+            #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
+            #expect(summary().contains("Headphones  38%") && summary().contains("76%"))
+            store.animate = false
+            store.mediaTrack = MediaTrack(title: "New song", artist: "", source: "",
+                                          bundleIdentifier: nil, playing: true, artwork: nil)
+            #expect(!store.menuBarSummary.animateBars && store.menuBarSummary.track == "New song")
             store.live.playing = false
             store.battery.hasInternalBattery = false
-            #expect(!summary().contains("Song") && !summary().contains("76%"))
+            #expect(store.menuBarSummary.track == nil && !summary().contains("76%"))
             store.scene = .music
             #expect(!summary().contains("Headphones") && store.menuBarSummary.rows.isEmpty)
             store.scene = .live
             store.live.volume = nil
             #expect(summary().contains("—"))
-            store.resetDisplay()
-            #expect(store.showHoverWiFiName && !store.showHoverTrackName)
-            #expect(defaults.bool(forKey: "showHoverWiFiName") && !defaults.bool(forKey: "showHoverTrackName"))
+            store.live.muted = true
+            #expect(summary().contains("Headphones  " + L("静音")))
         }
 
         @Test

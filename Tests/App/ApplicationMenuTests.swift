@@ -23,22 +23,26 @@ extension IntegrationTests {
             store.screenActive = false
             #expect(!delegate.canShowHover)
 
+            #expect(HoverPlayback.offset(elapsed: 1, width: 252) == 0)
+            #expect(abs(HoverPlayback.offset(elapsed: 2.2, width: 252) + 28) < 0.01)
+            #expect(HoverPlayback.offset(elapsed: 11.2, width: 252) == 0)
+            #expect(IconRenderer.playbackBarHeight(0, phase: 0.25) > IconRenderer.playbackBarHeight(0, phase: 0.75))
             for dark in [false, true] {
-                let summary = MenuBarSummary(hint: "", rows: dark ? [
-                    .init(kind: .battery, title: "Battery", value: "85% · 4 hr 32 min left"),
+                let track = dark ? "Alice Lee – Midnight Sky (Live from Studio A)" : "林晓 – 清晨的街道"
+                let summary = MenuBarSummary(track: track, rows: dark ? [
+                    .init(kind: .battery, title: "Battery", value: "85% · 4h32m left"),
                     .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio"),
-                    .init(kind: .output(muted: false), title: "Output", value: "AirPods Pro · 40%"),
+                    .init(kind: .output(muted: false, volume: "40%"), title: "Output", value: "Studio Conference Headphones Pro"),
                     .init(kind: .headphones, title: "Headphones", value: "L 89% · R 82%"),
-                    .init(kind: .track, title: "Now Playing", value: "Midnight Sky (Live from Studio A)")
                 ] : [
-                    .init(kind: .battery, title: "电量", value: "85% · 预计可用 4 小时 32 分钟"),
+                    .init(kind: .battery, title: "电量", value: "85% · 剩 4小时32分"),
                     .init(kind: .network("Wi-Fi"), title: "网络", value: "客厅的 Wi-Fi"),
-                    .init(kind: .output(muted: false), title: "输出", value: "AirPods Pro · 40%")
+                    .init(kind: .output(muted: false, volume: "40%"), title: "输出", value: "AirPods Pro")
                 ])
                 let view = MenuBarSummaryView(summary: summary).environment(\.colorScheme, dark ? .dark : .light)
                 let size = NSHostingView(rootView: view).fittingSize
                 #expect(size.width > 90 && size.width <= PanelView.width)
-                #expect(size.height > (dark ? 145 : 80))
+                #expect(size.height > (dark ? 125 : 100))
                 let renderer = ImageRenderer(content: view)
                 renderer.scale = 2
                 let image = try #require(renderer.cgImage)

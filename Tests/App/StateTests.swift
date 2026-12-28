@@ -4,9 +4,14 @@ import Foundation
 struct StateTests {
     @Test
     func testBatteryEstimatesRespectSourceAndLimit() {
-        func text(_ minutes: Int?, charging: Bool = false, limit: ChargeLimit = .none) -> String {
-            batteryChargeText(onAC: charging, charging: charging, charged: false, limitBlocked: false, limit: limit, minutes: minutes)
+        func text(_ minutes: Int?, charging: Bool = false, limit: ChargeLimit = .none, compact: Bool = false) -> String {
+            batteryChargeText(onAC: charging, charging: charging, charged: false, limitBlocked: false, limit: limit, minutes: minutes, compact: compact)
         }
+        #expect(text(272, compact: true) == "剩 4小时32分")
+        #expect(text(60, compact: true) == "剩 1小时")
+        #expect(text(28, charging: true, compact: true) == "28分后充满")
+        #expect(text(28, charging: true, limit: .value(80), compact: true) == "充电中")
+        #expect(text(nil, compact: true).isEmpty)
         #expect(text(272) == "预计可用 4 小时 32 分钟")
         #expect(text(60) == "预计可用 1 小时")
         #expect(text(1) == "预计可用 1 分钟")

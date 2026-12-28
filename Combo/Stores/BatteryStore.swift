@@ -42,6 +42,10 @@ import IOKit.ps
     var statusText: String {
         batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked, limit: chargeLimit, minutes: estimatedMinutes)
     }
+    var hoverStatus: String {
+        batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked,
+                          limit: chargeLimit, minutes: estimatedMinutes, compact: true)
+    }
     func canRequestFullCharge(scene: Scene) -> Bool {
         canChargeToFull(scene: scene, onAC: onAC, charging: isCharging,
                         battery: level, limitBlocked: limitBlocked, limit: chargeLimit)

@@ -287,25 +287,30 @@ func parseChargeLimit(_ output: String) -> ChargeLimit {
 }
 
 func batteryChargeText(onAC: Bool?, charging: Bool?, charged: Bool?, limitBlocked: Bool?,
-                       limit: ChargeLimit, minutes: Int? = nil) -> String {
-    guard let onAC else { return L("充电状态无法判断") }
-    if let minutes, minutes > 0, charging == onAC, charged != true, limitBlocked != true {
+                       limit: ChargeLimit, minutes: Int? = nil, compact: Bool = false) -> String {
+    guard let onAC else { return compact ? "" : L("充电状态无法判断") }
+    // IOKit gives time to full, not time to a manual charge limit.
+    if let minutes, minutes > 0, charging == onAC, charged != true, limitBlocked != true,
+       !onAC || limit == .none || limit == .value(100) {
         let hours = minutes / 60, remainder = minutes % 60
+        if compact {
+            let duration = (hours > 0 ? L("\(hours)小时") : "") + (remainder > 0 ? L("\(remainder)分") : "")
+            return onAC ? L("\(duration)后充满") : L("剩 \(duration)")
+        }
         var parts: [String] = []
         if hours > 0 { parts.append(hours == 1 ? L("1 小时") : L("\(hours) 小时")) }
         if remainder > 0 { parts.append(remainder == 1 ? L("1 分钟") : L("\(remainder) 分钟")) }
         let duration = parts.joined(separator: " ")
-        if !onAC { return L("预计可用 \(duration)") }
-        // IOKit gives time to full, not time to a manual charge limit.
-        if limit == .none || limit == .value(100) { return L("预计 \(duration)后充满") }
+        return onAC ? L("预计 \(duration)后充满") : L("预计可用 \(duration)")
     }
-    if !onAC { return L("正在使用电池") }
-    guard let charging else { return L("充电状态无法判断") }
-    if charging { return L("正在充电") }
+    if !onAC { return compact ? "" : L("正在使用电池") }
+    guard let charging else { return compact ? "" : L("充电状态无法判断") }
+    if charging { return compact ? L("充电中") : L("正在充电") }
     if limitBlocked == true {
+        if compact { return L("已达上限") }
         if case .value(let value) = limit { return L("已充电至 \(value)% 上限") }
         return L("充电已暂停：系统上限")
     }
-    if charged == true { return L("已充满电") }
-    return L("已连接电源，未充电")
+    if charged == true { return compact ? L("已充满") : L("已充满电") }
+    return compact ? L("未充电") : L("已连接电源，未充电")
 }

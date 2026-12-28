@@ -4,17 +4,26 @@ import ApplicationServices
 import ServiceManagement
 
 struct MenuBarSummary: Equatable {
-    enum Kind: Equatable { case battery, network(String), output(muted: Bool), headphones, track }
+    enum Kind: Equatable { case battery, network(String), output(muted: Bool, volume: String), headphones }
     struct Row: Equatable {
         let kind: Kind
         let title: String
         let value: String
     }
 
-    let hint: String
+    var track: String?
+    var animateBars = true
+    var hint = ""
     let rows: [Row]
     var accessibilityLabel: String {
-        hint + rows.map { $0.title + "  " + $0.value }.joined(separator: "\n")
+        if !hint.isEmpty { return hint }
+        var lines = rows.map { row in
+            let line = row.title + "  " + row.value
+            if case .output(_, let volume) = row.kind { return line + "  " + volume }
+            return line
+        }
+        if let track { lines.insert(track.isEmpty ? L("正在播放") : L("正在播放") + "  " + track, at: 0) }
+        return lines.joined(separator: "\n")
     }
 }
 
@@ -53,12 +62,6 @@ enum SystemPermissionAlert {
     private var sceneStarted = ProcessInfo.processInfo.systemUptime
     private var sceneExpiry: Task<Void, Never>?
     @Published var animate: Bool { didSet { UserDefaults.standard.set(animate, forKey: "animate") } }
-    @Published var showHoverWiFiName = UserDefaults.standard.object(forKey: "showHoverWiFiName") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showHoverWiFiName, forKey: "showHoverWiFiName") }
-    }
-    @Published var showHoverTrackName = UserDefaults.standard.bool(forKey: "showHoverTrackName") {
-        didSet { UserDefaults.standard.set(showHoverTrackName, forKey: "showHoverTrackName") }
-    }
     private var summaryUpdates: AnyCancellable?
     let shortcuts = GlobalShortcuts()
     let battery = BatteryStore()
@@ -107,12 +110,17 @@ enum SystemPermissionAlert {
         guard scene == .live else { return MenuBarSummary(hint: L("演示 · ") + state.statusDescription, rows: []) }
         var rows: [MenuBarSummary.Row] = []
         if state.showsBattery {
-            rows.append(.init(kind: .battery, title: L("电量"), value: state.batteryText + " · " + battery.statusText))
+            let status = battery.hoverStatus
+            rows.append(.init(kind: .battery, title: L("电量"), value: status.isEmpty ? state.batteryText : state.batteryText + " · " + status))
         }
-        let networkText = wifi.hoverTitle(route: state.network, showName: showHoverWiFiName)
+        let networkText = wifi.hoverTitle(route: state.network)
         rows.append(.init(kind: .network(state.network), title: L("网络"), value: networkText))
-        let volume = state.silenced ? L("静音") : state.volume == nil && !audio.deviceControlsVolume ? "—" : state.volumeText
-        rows.append(.init(kind: .output(muted: state.silenced), title: L("输出"), value: hoverName(state.output.string) + " · " + volume))
+        let volume: String
+        if state.silenced { volume = L("静音") }
+        else if state.volume != nil { volume = state.volumeText }
+        else { volume = audio.deviceControlsVolume ? L("设备调节") : "—" }
+        let name = hoverName(state.output.string)
+        rows.append(.init(kind: .output(muted: state.silenced, volume: volume), title: L("输出"), value: name))
         if let battery = audio.currentBattery {
             let readings = battery.gauges().compactMap { gauge in
                 gauge.percent.map { gauge.title + " \($0)%" }
@@ -121,10 +129,14 @@ enum SystemPermissionAlert {
                 rows.append(.init(kind: .headphones, title: L("耳机"), value: readings.joined(separator: " · ")))
             }
         }
-        if showHoverTrackName, state.playing, let track = mediaTrack, track.playing, !track.title.isEmpty {
-            rows.append(.init(kind: .track, title: L("正在播放"), value: hoverName(track.title)))
+        var summary = MenuBarSummary(rows: rows)
+        if state.playing, mediaTrack?.playing != false {
+            summary.track = [mediaTrack?.artist, mediaTrack?.title].compactMap { field in
+                field?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            }.filter { !$0.isEmpty }.joined(separator: " – ")
+            summary.animateBars = animate
         }
-        return MenuBarSummary(hint: state.centerHintText, rows: rows)
+        return summary
     }
     var snapshot: Snapshot {
         var result = snapshot(for: scene)
@@ -320,8 +332,6 @@ enum SystemPermissionAlert {
         login = SMAppService.mainApp.status == .enabled
     }
     func resetDisplay() {
-        showHoverWiFiName = true
-        showHoverTrackName = false
         animate = true
         if battery.showsBattery { battery.displayEnabled = true }
     }

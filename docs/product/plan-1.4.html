@@ -170,7 +170,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <a href="#start"><b>准备</b><strong>核对系统能力</strong><span>记录样本，确定无法读取时的行为</span><time>1 人日</time></a>
 <a href="#bat"><b>BAT-01</b><strong>续航与充电时间</strong><span>统一估算来源和文案，先接入面板</span><time>1–1.5 人日</time></a>
 <a href="#net"><b>NET-01</b><strong>网络与本机地址</strong><span>保留各协议的默认接口，按地址复制</span><time>2–3 人日</time></a>
-<a href="#bar"><b>BAR-01</b><strong>悬停摘要</strong><span>整合电池、网络、声音和媒体，落实隐私开关</span><time>1–1.5 人日</time></a>
+<a href="#bar"><b>BAR-01</b><strong>悬停摘要</strong><span>整合电池、网络、声音和媒体，播放信息置顶</span><time>1–1.5 人日</time></a>
 <a href="#key"><b>KEY-01</b><strong>全局快捷键</strong><span>增强项，独立验证注册冲突和窗口焦点</span><time>另加 2–3 人日</time></a>
 <a href="#release"><b>验收</b><strong>回归与交付</strong><span>完成后台测试、实机记录和文档同步</span><time>1–2 人日</time></a>
 </div>
@@ -192,7 +192,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <ol>
 <li><b>读取。</b>在 <code>BatteryStore.refreshBattery()</code> 已筛选的内置电池字典中读取 <code>kIOPSTimeToEmptyKey</code> 或 <code>kIOPSTimeToFullChargeKey</code>，两者单位均为分钟。刷新开始即作废上一笔估算，避免把放电时长带进充电状态。</li>
 <li><b>判定。</b>放电时显示可用时长。充电时仅在目标可信时显示剩余时间。供电变化、唤醒、异步充电上限返回时重算。迟到的旧状态不能覆盖新状态。上限数字本身无法证明预计充至该值。</li>
-<li><b>展示。</b>在电池状态层生成一份本地化文本，供总览、详情和 BAR-01 复用。小时、分钟为零时省略对应单位，英文处理单复数。总览限制两行，详情保留完整原因。</li>
+<li><b>展示。</b>总览、详情和 BAR-01 复用电池状态判断，悬停使用简写。小时、分钟为零时省略对应单位，英文处理单复数。总览限制两行，详情保留完整原因。</li>
 </ol>
 <table aria-label="电池样例与预期"><colgroup><col style="width:36%"><col></colgroup>
 <thead><tr><th>输入样例</th><th>用户看到的结果</th></tr></thead>
@@ -221,19 +221,19 @@ ul,ol{margin:0}li{margin:3pt 0}
 <section id="bar">
 <div class="label">BAR-01 <span>必做</span></div>
 <div class="heading"><h2>菜单栏悬停摘要</h2><small>依赖 BAT-01 与 NET-01</small></div>
-<p class="intro">面板关闭时，指针停在图标上约半秒后显示摘要。移开或点击即收起，提示不抢焦点。顺序固定为电池、网络、声音输出、耳机电量、播放曲目。没有有效内容的可选行直接省略。下方展示同一台 Mac 的两种状态。</p>
+<p class="intro">面板关闭时，指针停在图标上约半秒后显示摘要。移开或点击即收起，提示不抢焦点。播放时首行显示音柱、歌手和曲名。其下依次显示电池、网络、输出和耳机电量，没有有效内容的可选行直接省略。</p>
 <div class="example">
-<div><b>默认 · 已允许定位</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Studio</span><span>输出　AirPods Pro · 38%</span><span>耳机　左 82% · 右 80% · 盒 65%</span></div>
-<div><b>开启曲名、关闭网络名 · 耳机读数已过期</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>播放　晨间播客</span></div>
+<div><b>暂停 · 已允许定位</b><span>电量　76% · 剩 4小时32分</span><span>网络　Studio</span><span>输出　AirPods Pro　38%</span><span>耳机　左 82% · 右 80% · 盒 65%</span></div>
+<div><b>播放中 · 耳机读数已过期</b><span>林晓 – 清晨的街道</span><span>电量　76% · 剩 4小时32分</span><span>网络　Studio</span><span>输出　AirPods Pro　38%</span></div>
 </div>
 <ol>
-<li><b>组合文本。</b>由 Store 从已有状态生成摘要，保留供电和输出切换事件的短提示。输出设备名称在事件结束后继续显示。静音、未知音量和设备自行调节分别显示“静音”“—”“由设备控制”。</li>
-<li><b>控制名称。</b>设置 → 外观提供“悬停时显示 Wi-Fi 名称”（默认开）和“悬停时显示曲目名称”（默认关），独立保存并随显示偏好重置。已授权且主路径是 Wi-Fi 时直接显示网络名，读不到名称时显示 Wi-Fi。仅作用于悬停及其读屏信息。收到网络变化事件时，即使面板已关也要让旧网络名失效。名称折成单行，超出 32 个字符时截断并计入省略号。只显示当前播放的曲目，撤销定位授权时清除网络名。</li>
+<li><b>播放状态。</b>显示歌手和曲名，缺项时仅显示可用信息。短文本静止，超宽时停留 1.2 秒后循环滚动。音柱沿用菜单栏节奏，不录音。减少动态效果时使用静态音柱和换行文本。暂停即收起播放行。</li>
+<li><b>固定内容。</b>主路径是 Wi-Fi 且定位已授权时显示当前网络名，读不到时显示 Wi-Fi。电池使用简短时间或充电状态。输出保留设备名和音量，静音、未知音量和设备自行调节分别显示“静音”“—”“设备调节”。</li>
 <li><b>保持时效。</b>关闭面板照常停止蓝牙读取。只保留同一输出设备最近一次有效电量，按原始读取时刻满 15 秒即移除，使用一次性到期更新。切换设备、撤销授权或休眠立即清除。没有有效读数时不主动查询。</li>
 <li><b>更新提示。</b>用 <code>NSTrackingArea</code> 监听进出，用不激活应用的 <code>NSPanel</code> 显示摘要。只在数据、时效、偏好或语言改变时更新内容与辅助功能标签。避免在 <code>drawIcon()</code> 的每帧拼接长文本。演示图标继续使用示例状态，不混入真实曲名或网络名。</li>
 </ol>
-<p class="pass"><b>验收</b>　分别关闭两个开关后，提示和读屏均隐藏对应名称。切换 AirPods 3 秒后仍能看到输出名。无电池时不出现电池行。反复悬停不触发扫描、权限弹窗或播放器启动。</p>
-<p class="files"><b>改动与测试</b>　<code>AppDelegate.swift</code>、<code>Store.swift</code>、<code>State.swift</code>、<code>SettingsView.swift</code>、<code>AudioStore.swift</code> 与 <code>AirPodsControl.swift</code>。在 <code>StateTests</code>、<code>SettingsPreferencesTests</code> 和 <code>AirPodsTests</code> 检查隐私、恢复默认和 15 秒边界。</p>
+<p class="pass"><b>验收</b>　切歌后滚动重新开始，读屏保留完整曲名，撤销定位后不显示旧网络名。切换 AirPods 3 秒后仍能看到输出名。无电池时不出现电池行。反复悬停不触发扫描、权限弹窗或播放器启动。</p>
+<p class="files"><b>改动与测试</b>　<code>AppDelegate.swift</code>、<code>Store.swift</code>、<code>State.swift</code>、<code>SettingsView.swift</code>、<code>AudioStore.swift</code> 与 <code>AirPodsControl.swift</code>。在 <code>StateTests</code>、<code>SettingsPreferencesTests</code> 和 <code>AirPodsTests</code> 检查定位权限、播放状态和 15 秒边界。</p>
 </section>
 
 <section id="key" class="optional">
@@ -260,7 +260,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <h3>每次改动后执行后台回归</h3>
 <ul>
 <li>先为目标行为加入失败用例，再实现并回归。使用 <code>./Tests/run.sh -testPlan ComboBackgroundTests</code>。新增测试核对所属 target 与测试计划，确认结果里实际包含这些用例。</li>
-<li>每项同步 <code>Combo/Localization</code> 的中英文资源。覆盖长名称、单复数、无数据、隐私开关和切换语言。复查图标优先级、面板宽度、设置恢复默认和系统设置跳转。</li>
+<li>每项同步 <code>Combo/Localization</code> 的中英文资源。覆盖长名称、单复数、无数据、授权变化和切换语言。复查图标优先级、面板宽度、设置恢复默认和系统设置跳转。</li>
 <li>全部必做合并后运行 <code>./verify.sh</code>，记录构建、后台测试及签名检查结果。常规验证不激活 Combo。</li>
 </ul>
 <h3>候选版本的设备验收</h3>
@@ -270,7 +270,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <tbody>
 <tr><td>BAT-01<br>MacBook</td><td>放电、插电、达到上限、睡眠唤醒</td><td>三处时间一致。切换时不残留旧值。原有充电控制仍可用。</td></tr>
 <tr><td>NET-01<br>扩展坞</td><td>有线和 Wi-Fi 同连，拔插网线，切换地址并拒绝定位</td><td>主标题正确，地址对应当前接口。复制后两秒反馈消失，不暴露旧网络名。</td></tr>
-<tr><td>BAR-01<br>耳机与台式机</td><td>切歌、换输出、关面板后等待 15 秒，再切换隐私设置</td><td>设备名持续可见，无过期电量、无隐私泄露。无内置电池时不留空行。</td></tr>
+<tr><td>BAR-01<br>耳机与台式机</td><td>切歌、换输出、关面板后等待 15 秒，再暂停播放</td><td>设备名持续可见，无过期电量、无隐私泄露。无内置电池时不留空行。</td></tr>
 <tr><td>KEY-01<br>仅当纳入版本</td><td>重启、长按、注册冲突、双屏和全屏下开合</td><td>每次只执行一个动作，不串屏，关闭后能在原应用继续输入。</td></tr>
 <tr><td>全局体验</td><td>切换中英文、深浅外观、增强对比度、减少动态效果和 VoiceOver</td><td>面板内容可读、焦点可达，动效降级有效，读屏不随动画重复播报。</td></tr>
 <tr><td>性能与隐私</td><td>同机同负载下对 1.3.4 和候选版本各观察 10 分钟</td><td>记录 CPU、能耗和唤醒次数。空闲时无新增持续采样或网络请求，日志无真实名称和地址。</td></tr>
@@ -280,7 +280,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <ul>
 <li><b>BAT-01</b>　模拟 272 分钟、未知值和上限暂停等输入通过。本机接电停在 80%，系统没有正数估算。实际放电和充电倒计时待验。</li>
 <li><b>NET-01</b>　本机读取到 IPv4 主接口与地址。IPv6 分流、地址失效和过滤用例使用模拟数据。真实扩展坞切换和剪贴板操作待验。</li>
-<li><b>BAR-01</b>　隐私默认值、长标题、无电池和电量过期用例通过。真实蓝牙切换及 VoiceOver 待验。</li>
+<li><b>BAR-01</b>　定位权限、长标题、无电池和电量过期用例通过。真实蓝牙切换及 VoiceOver 待验。</li>
 <li><b>KEY-01</b>　注册替身验证冲突、清除、重启与按键去重。已检查网络详情和快捷键的双语深浅色离屏渲染。真实全局按键、双屏焦点和全屏切换待验。</li>
 </ul>
 <p class="note"><b>发布前</b>　上表中的前台与硬件场景仍须逐项核对，并完成两版各 10 分钟的性能对照。本次未打包发布。</p>
