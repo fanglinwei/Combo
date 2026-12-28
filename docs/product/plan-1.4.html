@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combo 1.4 功能落地计划</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.75 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#16233b;--blue:#135cc9;--line:#dee5f1;--sub:#485d79}
+body,h1,h2,h3,p,ol,ul{margin:0}
+body{background:#f3f6fb}
+main,nav,footer{max-width:1020px;margin:auto}
+header{position:sticky;top:0;z-index:1;background:#fff;border-bottom:1px solid var(--line)}
+nav,nav a,footer,.top,.route a,.heading,.label{display:flex;align-items:center}
+nav{height:66px;gap:28px;padding:0 12px;color:var(--sub);font-size:14px}
+a{color:inherit;text-decoration:none}
+nav a:first-child{font-size:20px;font-weight:650;letter-spacing:-.5px;color:#132a53;gap:8px;margin-right:auto}
+nav svg{width:38px;height:38px}
+a:hover,footer a{color:var(--blue);text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:3px solid #76aaff;outline-offset:2px}
+button{font:inherit;color:var(--blue);background:#eff5ff;border:0;border-radius:8px;padding:5px 14px;cursor:pointer}
+button:hover{background:#dfebff}
+main{margin-top:30px}
+section{padding:38px 48px;background:#fff;border:1px solid var(--line);border-radius:20px;margin-bottom:22px;scroll-margin-top:82px;overflow-wrap:anywhere}
+#plan{padding-top:0;overflow:hidden}
+.top{justify-content:space-between;gap:22px;margin:0 -48px 28px;padding:34px 48px;color:white;background:linear-gradient(124deg,#112f85,#1659ca 70%,#2080e9)}
+.top small{font-size:14px;color:#dceaff}
+h1{font-size:clamp(30px,4vw,44px);letter-spacing:-1px;line-height:1.3;margin:6px 0 10px}
+.top p{font-size:15px;max-width:31em}
+.estimate{flex:none;padding:0 0 0 32px;border-left:1px solid #ffffff63;display:grid;gap:2px}
+.estimate b{font-size:28px;line-height:1.5}
+.estimate span{font-size:14px}
+h2{font-size:24px;line-height:1.4;letter-spacing:-.5px}
+h3{font-size:17px;margin:20px 0 6px}
+p,li{color:var(--sub)}
+.top p{color:#f6fbff}
+.intro{margin:8px 0 18px}
+.route{border-top:1px solid var(--line)}
+.route a{padding:13px 5px;gap:17px;border-bottom:1px solid var(--line)}
+.route a:hover{text-decoration:none;background:#f7faff}
+.route b,.label{font-size:13px;color:var(--blue);font-weight:650}
+.route b{width:63px;flex:none}
+.route strong{min-width:139px}
+.route span,.route time{color:var(--sub);font-size:14px}
+.route time{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.route a::after{content:"›";color:#587397;line-height:1;font-size:20px}
+.note,.pass{padding:13px 17px;background:#eff5ff;border-radius:10px;margin-top:18px;font-size:15px;color:#234b84}
+.pass{background:#eef8f4;color:#175442}
+.heading{justify-content:space-between;gap:10px}
+.label{gap:9px;margin-bottom:6px}
+.label span{background:#e9f2ff;border-radius:6px;padding:1px 7px}
+.optional .label{color:#85540a}
+.optional .label span{background:#fff3df}
+.heading small{font-size:14px;color:var(--sub);flex:none}
+ul,ol{padding-left:1.35em}
+li{margin:5px 0;padding-left:4px}
+li::marker{color:var(--blue);font-weight:600}
+li b,p b{color:#1c3255}
+code{font:.9em/1.6 ui-monospace,Menlo,monospace}
+.files{font-size:14px;border-top:1px solid var(--line);padding-top:12px;margin-top:18px}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.55;margin:16px 0 0;table-layout:fixed}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f1f5fb;font-weight:600;color:#314c70}
+td{color:var(--sub)}
+td:first-child{color:#173d76;font-weight:550}
+.example{background:#f4f7fc;border-radius:12px;padding:14px 21px;display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:18px;font-size:14px}
+.example span{display:block}
+.example b{color:var(--blue)}
+footer{padding:4px 16px 30px;color:var(--sub);font-size:14px;justify-content:space-between}
+@media(max-width:1050px){main{margin:20px 16px}nav{padding-inline:20px}}
+@media(max-width:760px){
+:root{font-size:15px}
+nav{gap:14px;height:56px;font-size:13px;padding:0 13px}
+nav svg{height:32px;width:32px}
+nav a:first-child{font-size:17px;gap:2px}
+button{padding:4px 7px}
+main{margin:12px 9px}
+section{padding:23px 18px;margin-bottom:12px;border-radius:15px;scroll-margin-top:65px}
+.top{margin:0 -18px 22px;padding:22px 18px;display:block}
+.estimate{margin-top:14px;display:flex;flex-wrap:wrap;gap:0 9px;align-items:baseline;padding:0;border:0}
+.estimate b{font-size:21px}
+h2{font-size:21px}
+.route a{display:grid;grid-template-columns:61px 1fr auto;gap:3px 6px;padding:12px 0}
+.route span{grid-column:1/-1}
+.route strong{min-width:0;font-size:14px}
+.route time{grid-area:1/3;font-size:13px}
+.route a::after{display:none}
+.example{grid-template-columns:1fr;gap:12px}
+td,th{padding:8px 5px;font-size:13px}
+.heading{align-items:baseline}
+.heading small{font-size:12px}
+footer{font-size:12px}
+}
+@media(max-width:390px){nav a:first-child{font-size:0}nav{gap:12px}}
+@page{size:A4;margin:16mm}
+@media print{
+:root{font-size:10.5pt;line-height:1.55}
+body{background:white}
+header,footer,.route a::after{display:none}
+main{margin:0}
+section{margin:0 0 20pt;padding:0;border:0;break-inside:avoid;overflow:visible}
+#plan{overflow:visible}
+#bat,#bar,#release{break-before:page}
+.top{margin:0 0 14pt;padding:0 0 14pt;border-bottom:2px solid #1659ca;background:none}
+.top,.top p,.top small{color:#173d76}
+h1{font-size:25pt}h2{font-size:16pt}h3{font-size:12pt;margin-top:11pt}
+.note,.pass,.files,.example,table{font-size:10pt;margin-top:10pt}
+.intro{margin:4pt 0 8pt}
+td,th,.note,.pass,.example{padding:6pt 8pt}
+.route a{padding:8pt 0}
+ul,ol{margin:0}li{margin:3pt 0}
+.files{padding-top:6pt}
+}
+</style>
+</head>
+<body>
+<header><nav aria-label="计划导航">
+<a href="#plan"><svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Combo · Liquid Glass</title>
+  <desc id="desc">清透蓝色圆角底座上，统一白色玻璃标志融合电量弧、Wi-Fi 和沿圆弧排列的音乐柱体。</desc>
+  <metadata>Original Combo SVG artwork, 2026-11-06. Minimal blue and white glass direction. Selected variant D with a simple circular outer arc, stroke width 6; no extended Bezier tails. Music placement and capsule construction follow IconRenderer; heights 16, 23, 19.5, 15.5 preserve D rhythm; music width 5.4 and radius 2.7 follow variant C. No stock or generated imagery.</metadata>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#55baff"/><stop offset="1" stop-color="#4279ed"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#dfedff"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#294f8e" flood-opacity=".18"/></filter>
+    <filter id="mark-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy=".65" stdDeviation=".6" flood-color="#1752ac" flood-opacity=".2"/></filter>
+    <g id="music">
+      <rect x="28.3000" y="64.4000" width="5.4" height="16.0000" rx="2.7"/>
+      <rect x="40.3000" y="62.4000" width="5.4" height="23.0000" rx="2.7"/>
+      <rect x="54.3000" y="65.9000" width="5.4" height="19.5000" rx="2.7"/>
+      <rect x="66.3000" y="64.9000" width="5.4" height="15.5000" rx="2.7"/>
+    </g>
+    <g id="mark">
+      <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.6 65 A34 34 0 1 1 79.4 65"/>
+        <g stroke-width="5.8">
+          <path d="M36 44 Q50 31 64 44"/>
+          <path d="M42 51 Q50 43.5 58 51"/>
+        </g>
+      </g>
+      <circle cx="50" cy="57.5" r="2.9" stroke="none"/>
+      <use href="#music" stroke="none"/>
+    </g>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#base)" filter="url(#tile-shadow)"/>
+  <rect x="102" y="102" width="820" height="820" rx="182" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <g transform="translate(100 112) scale(8.24)"><use href="#mark" fill="url(#glass)" stroke="url(#glass)" filter="url(#mark-shadow)"/></g>
+</svg>Combo</a>
+<a href="#bat">电池</a><a href="#net">网络</a><a href="#bar">悬停</a><a href="#key">快捷键</a><a href="#release">验收</a>
+<button onclick="window.print()">打印</button>
+</nav></header>
+<main>
+<section id="plan">
+<div class="top">
+<div><small>基于 Combo 1.3.4　/　待实施</small>
+<h1>1.4 功能落地计划</h1>
+<p>悬停菜单栏图标，查看预计续航、当前网络和声音输出。</p></div>
+<div class="estimate"><small>三项必做预计</small><b>6–9 人日</b><span>含快捷键共 8–12 人日</span></div>
+</div>
+<h2>实施顺序</h2>
+<p class="intro">先让电池和网络分别给出可信的结果，再组装悬停摘要。全局快捷键单独开发，可以延期。下列估算按一名熟悉项目的开发者、测试设备已就绪计算，包含开发与验证，不含等待设备和正式发布。</p>
+<div class="route" aria-label="工作分解">
+<a href="#start"><b>准备</b><strong>核对系统能力</strong><span>记录样本，确定无法读取时的行为</span><time>1 人日</time></a>
+<a href="#bat"><b>BAT-01</b><strong>续航与充电时间</strong><span>统一估算来源和文案，先接入面板</span><time>1–1.5 人日</time></a>
+<a href="#net"><b>NET-01</b><strong>网络与本机地址</strong><span>保留各协议的默认接口，按地址复制</span><time>2–3 人日</time></a>
+<a href="#bar"><b>BAR-01</b><strong>悬停摘要</strong><span>整合电池、网络、声音和媒体，落实隐私开关</span><time>1–1.5 人日</time></a>
+<a href="#key"><b>KEY-01</b><strong>全局快捷键</strong><span>增强项，独立验证注册冲突和窗口焦点</span><time>另加 2–3 人日</time></a>
+<a href="#release"><b>验收</b><strong>回归与交付</strong><span>完成后台测试、实机记录和文档同步</span><time>1–2 人日</time></a>
+</div>
+<div id="start" style="scroll-margin-top:82px">
+<h3>第一天先确认三件事</h3>
+<ol>
+<li><b>电池。</b>在 MacBook 上分别记录放电、充电、达到手动上限和唤醒后的时间字段。确认系统是否给出明确的充电目标。不能证明目标时只显示充电状态。</li>
+<li><b>网络。</b>对照系统默认路由，记录 Wi-Fi、有线与双栈分流时各协议的接口变化。另测同一接口续租后仅地址改变的情况。测试夹具使用虚构地址和名称。</li>
+<li><b>悬停。</b>确认面板关闭时哪些读数还有效。记录耳机电量失效、网络重连和切歌的事件顺序。用固定输入写出中英文预期文本，再接入界面。</li>
+</ol>
+<p class="note"><b>范围约束</b>　沿用单个菜单栏图标、原有优先级和右键入口。不增加后台扫描、网速采样、外网探测、麦克风控制或滚轮调音量。三项必做各自附带测试，可单独评审。</p>
+</div>
+</section>
+
+<section id="bat">
+<div class="label">BAT-01 <span>必做</span></div>
+<div class="heading"><h2>续航与充电时间</h2><small>先完成电池读数验证</small></div>
+<p class="intro">现在已有百分比、供电状态和充电上限。新增估算只补充可靠信息，保留现有的暂停原因和“立即充满电”条件。</p>
+<ol>
+<li><b>读取。</b>在 <code>BatteryStore.refreshBattery()</code> 已筛选的内置电池字典中读取 <code>kIOPSTimeToEmptyKey</code> 或 <code>kIOPSTimeToFullChargeKey</code>，两者单位均为分钟。刷新开始即作废上一笔估算，避免把放电时长带进充电状态。</li>
+<li><b>判定。</b>放电时显示可用时长。充电时仅在目标可信时显示剩余时间。供电变化、唤醒、异步充电上限返回时重算。迟到的旧状态不能覆盖新状态。上限数字本身无法证明预计充至该值。</li>
+<li><b>展示。</b>在电池状态层生成一份本地化文本，供总览、详情和 BAR-01 复用。小时、分钟为零时省略对应单位，英文处理单复数。总览限制两行，详情保留完整原因。</li>
+</ol>
+<table aria-label="电池样例与预期"><colgroup><col style="width:36%"><col></colgroup>
+<thead><tr><th>输入样例</th><th>用户看到的结果</th></tr></thead>
+<tbody>
+<tr><td>电池供电，272 分钟</td><td>预计可用 4 小时 32 分钟</td></tr>
+<tr><td>充电中，确认目标为充满，28 分钟</td><td>预计 28 分钟后充满。只有明确返回上限目标时才改写为“充至 80%”。</td></tr>
+<tr><td>字段缺失、负数、目标不明</td><td>退回原供电文案。仅在实测确认零分钟代表仍在计时且不足一分钟时，显示“不足 1 分钟”。否则沿用供电状态。</td></tr>
+<tr><td>上限暂停、已满或无内置电池</td><td>显示上限原因或已满状态。无内置电池时整行隐藏。</td></tr>
+</tbody></table>
+<p class="files"><b>改动与测试</b>　<code>BatteryStore.swift</code>、<code>State.swift</code>、<code>PanelView.swift</code>、<code>BatterySections.swift</code>。在 <code>StateTests</code> 覆盖格式与切换，复跑 <code>ChargeControlTests</code>。</p>
+</section>
+
+<section id="net">
+<div class="label">NET-01 <span>必做</span></div>
+<div class="heading"><h2>按实际网络显示和复制 IP</h2><small>可独立于 BAT-01 开发</small></div>
+<p class="intro">当前只向界面传递连接类型和图标，无法区分两条同类型接口。保留每个协议的接口身份，才能判断地址属于哪条路径。</p>
+<ol>
+<li><b>收集。</b>在 <code>NetworkStatus.refresh()</code> 按 IPv4、IPv6 读取系统主接口、介质和对应本机地址。补充接口地址变更监听，覆盖同接口换地址。只保留格式正确、协议匹配的本机单播地址，去重并排除回环和未指定地址。</li>
+<li><b>展示。</b>总览、右键、详情与读屏入口统一称“网络”。同接口双栈只显示一种介质，不同接口显示“多条网络路径”，详情按协议标出接口。Wi-Fi 名称仅在授权且当前有效时展示。保留无线扫描、热点和系统 Wi-Fi 设置原称。</li>
+<li><b>复制。</b>每个有效地址独立成行。点击时复核协议、接口和地址仍匹配，写入成功才提示“已复制”两秒。换网或写入失败时取消旧反馈，地址失效立即禁用。未知路径不猜测，也不调用公网服务。</li>
+</ol>
+<p class="pass"><b>验收</b>　同时连接有线和无线时以系统默认路径为准。拔线后复制不到旧地址。仅 IPv6 时可以复制。拒绝定位仍显示介质和本机地址。双栈分流不得被解释成断网。</p>
+<p class="files"><b>改动与测试</b>　<code>NetworkStatus.swift</code>、<code>Store.swift</code>、<code>State.swift</code>、<code>WiFiControl.swift</code>、<code>PanelView.swift</code>、<code>WiFiSections.swift</code>、<code>AppDelegate.swift</code>。更新 <code>WiFiControlTests</code> 中有线主标题和 <code>ApplicationMenuTests</code> 中双语菜单预期，补充路由与复制失效用例。</p>
+</section>
+
+<section id="bar">
+<div class="label">BAR-01 <span>必做</span></div>
+<div class="heading"><h2>菜单栏悬停摘要</h2><small>依赖 BAT-01 与 NET-01</small></div>
+<p class="intro">使用原生悬停提示。顺序固定为电池、网络、声音输出、耳机电量、播放曲目。没有有效内容的可选行直接省略。下方展示同一台 Mac 的两种状态。</p>
+<div class="example">
+<div><b>默认 · 隐藏网络名与曲目</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>耳机　左 82% · 右 80% · 盒 65%</span></div>
+<div><b>开启名称显示 · 耳机读数已过期</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Studio · Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>播放　晨间播客</span></div>
+</div>
+<ol>
+<li><b>组合文本。</b>由 Store 从已有状态生成摘要，保留供电和输出切换事件的短提示。输出设备名称在事件结束后继续显示。静音、未知音量和设备自行调节分别显示“静音”“—”“由设备控制”。</li>
+<li><b>控制名称。</b>设置 → 外观增加“显示曲目和网络名称”，默认关，重启保留，恢复默认显示设置时关闭。仅作用于悬停及其读屏信息。收到网络变化事件时，即使面板已关也要让旧网络名失效。名称折成单行，超出 32 个字符时截断并计入省略号。只显示当前播放的曲目，撤销定位授权时清除网络名。</li>
+<li><b>保持时效。</b>关闭面板照常停止蓝牙读取。只保留同一输出设备最近一次有效电量，按原始读取时刻满 15 秒即移除，使用一次性到期更新。切换设备、撤销授权或休眠立即清除。没有有效读数时不主动查询。</li>
+<li><b>更新提示。</b>只在数据、时效、偏好或语言改变时更新 toolTip 与辅助功能标签。避免在 <code>drawIcon()</code> 的每帧拼接长文本。演示图标继续使用示例状态，不混入真实曲名或网络名。</li>
+</ol>
+<p class="pass"><b>验收</b>　关闭名称显示后，提示和读屏均不泄露名称。切换 AirPods 3 秒后仍能看到输出名。无电池时不出现电池行。反复悬停不触发扫描、权限弹窗或播放器启动。</p>
+<p class="files"><b>改动与测试</b>　<code>AppDelegate.swift</code>、<code>Store.swift</code>、<code>State.swift</code>、<code>SettingsView.swift</code>、<code>AudioStore.swift</code> 与 <code>AirPodsControl.swift</code>。在 <code>StateTests</code>、<code>SettingsPreferencesTests</code> 和 <code>AirPodsTests</code> 检查隐私、恢复默认和 15 秒边界。</p>
+</section>
+
+<section id="key" class="optional">
+<div class="label">KEY-01 <span>增强，可独立延期</span></div>
+<div class="heading"><h2>两个全局快捷键</h2><small>必做项稳定后接入</small></div>
+<p class="intro">在设置 → 通用录入“显示或隐藏总览”和“打开声音详情”，默认均未分配。必须包含 ⌘、⌥ 或 ⌃ 中至少一个修饰键并搭配普通键。Esc 取消录入，清除立即注销。</p>
+<table aria-label="快捷键行为"><thead><tr><th>当前面板</th><th>总览快捷键</th><th>声音快捷键</th></tr></thead>
+<tbody><tr><td>已关闭</td><td>打开总览</td><td>直达声音</td></tr>
+<tr><td>总览</td><td>关闭面板</td><td>进入声音</td></tr>
+<tr><td>声音详情</td><td>返回总览</td><td>关闭面板</td></tr>
+<tr><td>其他详情</td><td>返回总览</td><td>切到声音</td></tr></tbody></table>
+<ol>
+<li><b>注册。</b>先在主线程验证系统 <code>RegisterEventHotKey</code> 的独占注册和释放。拒绝应用内重复组合。新键注册成功再替换旧键并保存，失败保留原值。重启后若注册失败，标明绑定未生效。按住不重复触发，不申请辅助功能权限。</li>
+<li><b>开合。</b>复用 AppDelegate 现有开合、详情切换和关闭逻辑。热键打开前核对状态栏锚点与当前屏幕，不沿用缺失锚点时回退主屏的路径。录入期间不触发面板。保持鼠标、右键菜单与 Esc 返回行为。</li>
+</ol>
+<p class="pass"><b>延期条件</b>　无法稳定恢复焦点、跨屏误开或已知冲突导致原键丢失，则整项延期。系统无法发现所有第三方拦截，设置中提示用户可更换组合。</p>
+<p class="files"><b>改动与测试</b>　<code>SettingsView.swift</code>、<code>AppDelegate.swift</code> 与热键注册代码。用替身覆盖状态表和注册失败。用 <code>PanelDismissTests</code>、<code>PanelMotionTests</code> 复核开合，真实全局热键另做前台验收。</p>
+</section>
+
+<section id="release">
+<div class="label">1.4 交付检查</div>
+<h2>什么情况下可以进入发布流程</h2>
+<p class="intro">三项必做的正常、失败和恢复路径都要通过。缺少可靠数据时，正确回退属于功能要求。若始终没有真机能展示某项核心能力，应重新评估该项范围，不以模拟结果代替实测。</p>
+<h3>每次改动后执行后台回归</h3>
+<ul>
+<li>先为目标行为加入失败用例，再实现并回归。使用 <code>./Tests/run.sh -testPlan ComboBackgroundTests</code>。新增测试核对所属 target 与测试计划，确认结果里实际包含这些用例。</li>
+<li>每项同步 <code>Combo/Localization</code> 的中英文资源。覆盖长名称、单复数、无数据、隐私开关和切换语言。复查图标优先级、面板宽度、设置恢复默认和系统设置跳转。</li>
+<li>全部必做合并后运行 <code>./verify.sh</code>，记录构建、后台测试及签名检查结果。常规验证不激活 Combo。</li>
+</ul>
+<h3>候选版本的设备验收</h3>
+<p>下面是待执行的测试清单。只有明确安排前台验收后，才运行 <code>./Tests/run.sh -testPlan ComboTests</code> 并检查窗口交互。</p>
+<table aria-label="候选版本实机验收清单"><colgroup><col style="width:24%"><col style="width:37%"><col></colgroup>
+<thead><tr><th>场景</th><th>操作</th><th>通过条件</th></tr></thead>
+<tbody>
+<tr><td>BAT-01<br>MacBook</td><td>放电、插电、达到上限、睡眠唤醒</td><td>三处时间一致。切换时不残留旧值。原有充电控制仍可用。</td></tr>
+<tr><td>NET-01<br>扩展坞</td><td>有线和 Wi-Fi 同连，拔插网线，切换地址并拒绝定位</td><td>主标题正确，地址对应当前接口。复制后两秒反馈消失，不暴露旧网络名。</td></tr>
+<tr><td>BAR-01<br>耳机与台式机</td><td>切歌、换输出、关面板后等待 15 秒，再切换隐私设置</td><td>设备名持续可见，无过期电量、无隐私泄露。无内置电池时不留空行。</td></tr>
+<tr><td>KEY-01<br>仅当纳入版本</td><td>重启、长按、注册冲突、双屏和全屏下开合</td><td>每次只执行一个动作，不串屏，关闭后能在原应用继续输入。</td></tr>
+<tr><td>全局体验</td><td>切换中英文、深浅外观、增强对比度、减少动态效果和 VoiceOver</td><td>面板内容可读、焦点可达，动效降级有效，读屏不随动画重复播报。</td></tr>
+<tr><td>性能与隐私</td><td>同机同负载下对 1.3.4 和候选版本各观察 10 分钟</td><td>记录 CPU、能耗和唤醒次数。空闲时无新增持续采样或网络请求，日志无真实名称和地址。</td></tr>
+</tbody></table>
+<h3>交付记录</h3>
+<p>按需求编号保存系统构建号、设备、输入条件、预期与实际结果、测试报告及脱敏截图。未测项目单独列出。更新产品行为、对应工程文档和中英文 README。若 KEY-01 延期，同步移除未交付的设置入口和发布说明。</p>
+<p class="note"><b>计划状态</b>　本文描述拟实施方案及工期估算，不代表功能已实现或测试已通过。正式打包和发版另行安排。</p>
+</section>
+</main>
+<footer><a href="roadmap.html#panel">← 查看 1.4 原始需求</a><a href="#plan">返回实施顺序 ↑</a></footer>
+</body>
+</html>
