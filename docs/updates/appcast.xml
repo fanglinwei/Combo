@@ -7,6 +7,17 @@
         <language>en</language>
         <!-- Initial feed skeleton. Add verified release items with Sparkle generate_appcast. -->
         <item>
+            <title>1.4.0</title>
+            <pubDate>Mon, 28 Dec 2026 14:50:35 +0800</pubDate>
+            <link>https://github.com/fanglinwei/Combo/releases</link>
+            <sparkle:version>108</sparkle:version>
+            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <sparkle:releaseNotesLink>https://fanglinwei.github.io/Combo/updates/notes/Combo-1.4.0-arm64.html</sparkle:releaseNotesLink>
+            <enclosure url="https://github.com/fanglinwei/Combo/releases/download/1.4.0/Combo-1.4.0-arm64.dmg" length="2706256" type="application/octet-stream" sparkle:edSignature="RKFW6Y+9TPWDre3sk3VrAObAtD7Yq91qVMsSISV4/fk0Ymx2IiZKJGQexHDfwkhVj7CxsBZ4NHju7ukieLsrDQ=="/>
+        </item>
+        <item>
             <title>1.3.4</title>
             <pubDate>Mon, 28 Dec 2026 09:02:24 +0800</pubDate>
             <link>https://github.com/fanglinwei/Combo/releases</link>
