@@ -87,6 +87,8 @@ struct WiFiChoice: Identifiable {
     @Published var busy = false
     @Published var scanError: LocalizedText = ""
     @Published var currentSSID: String?
+    // The system can signal a network change even when location access hides both names.
+    @Published var associationRevision = 0
     @Published var currentBSSID: String?
     @Published var currentRSSI = 0
     @Published var currentSecurity: CWSecurity = .unknown

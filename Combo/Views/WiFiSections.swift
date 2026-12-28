@@ -103,6 +103,20 @@ struct WiFiSection: View {
     let openSettings: () -> Void
     let openLocationSettings: () -> Void
     @Environment(\.comboPalette) private var palette
+
+    struct CopyContext: Equatable {
+        let addresses: [LocalAddress]
+        let route: String
+        let ssid: String?
+        let association: Int
+    }
+
+    var copyContext: CopyContext {
+        let usesWiFi = route == "Wi-Fi" || route == "多条网络路径"
+        return CopyContext(addresses: addresses, route: route, ssid: usesWiFi ? wifi.currentSSID : nil,
+                           association: usesWiFi ? wifi.associationRevision : 0)
+    }
+
     private var known: [WiFiChoice] { wifi.networks.filter { !wifi.isConnected($0) && wifi.knownNames?.contains($0.name) == true } }
     private var others: [WiFiChoice] { wifi.networks.filter { !wifi.isConnected($0) && wifi.knownNames?.contains($0.name) != true } }
     private var security: String {
@@ -194,7 +208,7 @@ struct WiFiSection: View {
                 DetailFooter(title: L("Wi‑Fi 设置"), action: openSettings)
             }
         }
-        .onChange(of: addresses) { _, _ in clearFeedback() }
+        .onChange(of: copyContext) { _, _ in clearFeedback() }
         .onDisappear { clearFeedback() }
         .task(id: active && wifi.canScan) {
             if active && wifi.canScan { wifi.scan() }

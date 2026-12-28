@@ -12,6 +12,36 @@ private final class LocationProbe: CLLocationManager {
 
 extension IntegrationTests {
     struct DetailFeedbackTests {
+        @Test @MainActor
+        func testAddressCopyContext() {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            func section(_ route: String, ip: String = "192.0.2.1") -> WiFiSection {
+                WiFiSection(wifi: store.wifi, hotspots: store.hotspots, route: route,
+                            addresses: [.init(version: "IPv4", interface: "en0", value: ip)],
+                            copyAddress: { _ in true }, active: true, systemMessage: "",
+                            openSettings: {}, openLocationSettings: {})
+            }
+            store.wifi.currentSSID = "Home"
+            let wifi = section("Wi-Fi").copyContext
+            let split = section("多条网络路径").copyContext
+            let wired = section("有线网络").copyContext
+            #expect(wifi != section("Wi-Fi", ip: "192.0.2.2").copyContext)
+            #expect(wifi != split)
+            store.wifi.currentRSSI = -62
+            #expect(wifi == section("Wi-Fi").copyContext)
+            store.wifi.currentSSID = "Office"
+            #expect(wifi != section("Wi-Fi").copyContext)
+            #expect(split != section("多条网络路径").copyContext)
+            #expect(wired == section("有线网络").copyContext)
+            store.wifi.currentSSID = nil
+            #expect(wifi != section("Wi-Fi").copyContext)
+            let hidden = section("Wi-Fi").copyContext
+            store.wifi.associationRevision += 1
+            #expect(hidden != section("Wi-Fi").copyContext)
+            #expect(wired == section("有线网络").copyContext)
+        }
+
         @Test
         @MainActor
         func testWiFiFailureRecoveryAndBusyFeedback() async throws {

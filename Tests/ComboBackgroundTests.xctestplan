@@ -40,6 +40,7 @@
                 "name": "DetailFeedbackTests",
                 "testFunctions": [
                   "testIndependentBatteryFeedback()",
+                  "testAddressCopyContext()",
                   "testWiFiFailureRecoveryAndBusyFeedback()",
                   "testWiFiPermissionRecovery()"
                 ]

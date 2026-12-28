@@ -5,6 +5,7 @@ import CoreWLAN
 
 @MainActor final class NetworkStatus: NSObject, CWEventDelegate {
     var update: ((String, String, [LocalAddress]) -> Void)?
+    var onSSIDChange: ((String) -> Void)?
     private let monitor = NWPathMonitor()
     private var config: SCDynamicStore?
     private var available: Bool?
@@ -68,7 +69,10 @@ import CoreWLAN
         }
     }
     nonisolated func ssidDidChangeForWiFiInterface(withName interfaceName: String) {
-        Task { @MainActor in self.refresh() }
+        Task { @MainActor [weak self] in
+            self?.onSSIDChange?(interfaceName)
+            self?.refresh()
+        }
     }
     nonisolated func powerStateDidChangeForWiFiInterface(withName interfaceName: String) {
         Task { @MainActor [weak self] in self?.refresh() }
@@ -78,6 +82,8 @@ import CoreWLAN
     }
     func stop() {
         monitor.cancel(); try? wifiClient.stopMonitoringAllEvents(); wifiClient.delegate = nil
-        if let config { SCDynamicStoreSetDispatchQueue(config, nil) }; update = nil
+        if let config { SCDynamicStoreSetDispatchQueue(config, nil) }
+        update = nil
+        onSSIDChange = nil
     }
 }

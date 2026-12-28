@@ -187,6 +187,10 @@ enum SystemPermissionAlert {
         audio.onOutputChange = { [weak self] in self?.showCenterHint(.output) }
         audio.onAudioReset = { [weak self] _ in self?.clearVolumeHint() }
         audio.onMessage = { [weak self] in self?.message = $0 }
+        network?.onSSIDChange = { [weak self] interface in
+            guard let self, self.localAddresses.contains(where: { $0.interface == interface }) else { return }
+            self.wifi.associationRevision += 1
+        }
         network?.update = { [weak self] name, symbol, addresses in
             guard let self else { return }
             self.updateNetwork(name, symbol: symbol)
