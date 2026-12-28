@@ -7,9 +7,7 @@
 <p align="center"><strong>Battery, Wi-Fi, and sound. One menu bar icon.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/fanglinwei/Combo"><img src="https://img.shields.io/badge/GitHub-Combo-181717?style=flat-square&amp;logo=github&amp;logoColor=white" alt="GitHub"></a>
   <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.4-007EC6?style=flat-square" alt="Combo 1.3.4"></a>
-  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/downloads-Releases-44CC11?style=flat-square" alt="Downloads on GitHub Releases"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-007EC6?style=flat-square" alt="MIT License"></a>
   <a href="#requirements-and-installation"><img src="https://img.shields.io/badge/platform-macOS%2026%2B-999999?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 26 or later"></a>
   <a href="#build-from-source"><img src="https://img.shields.io/badge/built%20with-Swift-F05138?style=flat-square&amp;logo=swift&amp;logoColor=white" alt="Built with Swift"></a>
@@ -20,217 +18,146 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/fanglinwei/Combo/releases">Releases</a> ·
+  <a href="https://github.com/fanglinwei/Combo/releases/latest">Download</a> ·
   <a href="#getting-started">Getting started</a> ·
+  <a href="#compatibility">Compatibility</a> ·
   <a href="#build-from-source">Build from source</a> ·
   <a href="https://github.com/fanglinwei/Combo/issues">Report an issue</a>
 </p>
 
-Combo is a macOS menu bar app for checking battery and Wi-Fi status, adjusting volume, and controlling media playback.
+Combo is a native macOS menu bar app. Check your Mac’s battery and network at a glance, then click to switch from speakers to AirPods, see how much charge each earbud has left, or skip a track without leaving your current app.
 
-Combo is designed primarily for people who work on a MacBook and love listening to music, bringing work and music together in the menu bar.
+**Apple Silicon · macOS 26 or later** · [Installation and updates](#requirements-and-installation)
 
-## Interface preview
-
-### Combo in the macOS menu bar
+## Reading the menu bar icon
 
 <p align="center">
-  <img src="docs/assets/combo-menu-bar-preview.gif" width="560" alt="Menu bar strip from Settings → Appearance → Icon Guide, showing Wi-Fi in the center, battery around the edge, and animated playback bars below">
+  <img src="docs/assets/combo-menu-bar-preview.gif" width="560" alt="Combo in the menu bar with a Mac battery ring, Wi-Fi in the center, and playback bars below">
 </p>
 
-[Static preview](docs/assets/combo-menu-bar-preview.png)
-
-### 1.3.0 UI preview
-
-The updated glass panel groups media, battery, Wi-Fi, and sound in one surface. Detail pages share back navigation and system settings links. Settings uses a General / Appearance / About toolbar, and the welcome guide helps you find the menu bar icon and try opening and closing the panel.
-
-| Overview · dark | Settings · light |
-| :---: | :---: |
-| <img src="docs/assets/ui-1.3.0/panel.jpg" width="352" alt="1.3.0 overview design showing media, battery, Wi-Fi, AirPods battery and volume"> | <img src="docs/assets/ui-1.3.0/settings.jpg" width="420" alt="1.3.0 light settings design with a toolbar, appearance options and access to 33 icon effects"> |
-
-These images preserve the 1.3.0 design snapshot with sample data; their original Chinese labels are retained. The new AppIcon combines a blue and white base, battery arc, Wi-Fi arcs, and four music bars arranged along a curve.
-
-[Design notes and detail screenshots](docs/design/liquid-glass/README.md) · [Interactive design](https://fanglinwei.github.io/Combo/design/liquid-glass/) · [Icon design summary](docs/design/liquid-glass/icons/README.md)
-
-### Menu bar icon in motion
+- The **outer ring** shows your Mac’s battery level. It turns green while charging and red below 20% when the battery isn’t charging. On Macs without a built-in battery, Combo hides the ring, battery controls, and related settings.
+- The **center** usually shows the network status or the current audio output. It briefly shows the volume as a number when you adjust it, or an icon when you switch outputs or change power sources.
+- The **bottom** shows volume dots, a mute symbol, or playback bars. The bars follow a fixed animation loop. Combo doesn’t record audio.
 
 | Charging while playing | Listening with AirPods | Adjusting AirPods volume |
 | :---: | :---: | :---: |
 | <img src="docs/assets/states/charging.gif" width="120" alt="A green battery arc, charging indicator, and playback bars"> | <img src="docs/assets/states/airpods.gif" width="120" alt="The AirPods symbol in the center with playback bars following a fixed animation loop below"> | <img src="docs/assets/states/adjusting.gif" width="120" alt="A temporary volume number returns to the AirPods symbol"> |
 
-These GIFs use the app's own icon renderer and demo data. See the [icon gallery](docs/product/icon-gallery.md) for more examples (in Chinese).
+Open **Settings → Appearance → Icon Guide** to see what each part of your current icon means. You can preview 51 states without changing your menu bar or system settings.
 
-## Features
-
-- **Status icon**: Battery around the edge, network or audio device in the center, and volume or playback below. The ring turns red on low battery and green while charging. Macs without an internal battery hide the ring and battery controls.
-- **Battery**: Check charge, charging status, health, and any readable charging limit, or switch supported energy modes. While plugged in with charging paused by a manual limit, **Charge to Full Now** can temporarily lift that limit; macOS manages its restoration.
-- **Wi-Fi**: Check the active network path even without Location access. Allow Location to see network names, nearby networks, signal strength, and security in Wi-Fi details. Click a network or Personal Hotspot to open macOS Wi-Fi settings, where you connect and turn Wi-Fi on or off.
-- **Sound and AirPods**: Scroll through outputs with the trackpad and drag the slider to adjust volume. For supported Bluetooth devices, the overview shows battery rings and Sound details show percentages for the device, earbuds, and case. Supported AirPods also offer noise control modes. Device symbols are shared across the menu bar, battery rings, and output list, with a brief hint when the output changes. Find nearby AirPlay devices and connect through macOS Sound settings.
-- **Media controls**: View the track, artwork, and source app; use previous, play/pause, and next, or open the source app. The player must provide media information and the relevant controls to macOS.
-- **Personalization**: Light and dark appearances, English and Simplified Chinese, and launch at login. Playback bars follow a fixed loop; animations can be disabled and respect Reduce Motion. Open **Appearance → Icon Guide** to see what each part of your current icon means and explore 51 states.
-
-Some features depend on your device and macOS version. See [Compatibility](#compatibility) for support details and [Permissions and privacy](#permissions-and-privacy) for access details.
-
-## Requirements and installation
-
-- **macOS 26.0 or later.** Some integrations have narrower [compatibility](#compatibility).
-- **Apple Silicon is the currently verified development environment.** Intel compatibility has not been verified. The build script targets the architecture of the build machine.
-- **A MacBook with a readable internal battery** is needed for battery-specific information and charging controls.
-
-### Releases
-
-[Visit GitHub Releases](https://github.com/fanglinwei/Combo/releases) for published packages and release notes.
-
-**The repository app version is `1.3.4 / 107`.** Screenshots above preserve the 1.3.0 design; the [design summary](docs/design/liquid-glass/README.md) also covers the current icon and battery designs. Check Releases for available packages, or use the [source build instructions](#build-from-source) for the development version. Verify the package's architecture and signing status before downloading.
-
-### Manual installation
-
-To install a published release:
-
-1. Download the package for your Mac from [Releases](https://github.com/fanglinwei/Combo/releases). For Apple Silicon, choose a package identified as `arm64` or Apple Silicon. Intel support is currently unverified; use an Intel package only if the release explicitly provides and supports it.
-2. Extract the `.zip`, or open the `.dmg`, according to the published package format.
-3. Drag **`Combo.app`** into **Applications** (`/Applications`). When replacing an existing installation, quit Combo first.
-4. Open **Applications → Combo**. Find its icon in the menu bar and follow the first-launch guide; Combo runs as a menu bar app without a Dock icon.
-
-### First launch: macOS blocks the app
-
-> [!IMPORTANT]
-> Current local builds use **ad-hoc signing**, and Developer ID signing and Apple notarization are not configured. Check the release notes for the downloaded version's signing status. The route below applies to a trusted copy of Combo downloaded from this repository's Releases page.
-
-**Follow the steps in order. Stop once Combo opens, then continue with [Getting started](#getting-started).**
-
-#### Step 1: Check the installation and try opening it
-
-1. Make sure `Combo.app` is in Applications, rather than still inside an archive or mounted disk image.
-2. Open Applications in Finder and double-click `Combo.app`.
-3. Continue according to the result: if the app opens and its menu bar icon appears, installation is complete. If macOS cannot verify the developer or check the app for malicious software, continue to Step 2. If the message says the app is damaged, go directly to Step 4 and download a fresh copy.
-
-#### Step 2: Allow it in System Settings
-
-1. Click Done or OK in the blocking dialog to keep the app.
-2. Open System Settings → Privacy & Security, then scroll to the Security section.
-3. Find the message about Combo being blocked, click Open Anyway, authenticate if requested, and confirm Open.
-4. Open Combo again from Applications. If its menu bar icon appears, you can start using it. If Open Anyway is unavailable or the app remains blocked, continue to Step 3.
-
-The System Settings procedure follows [Apple's app-opening guide](https://support.apple.com/en-us/102445).
-
-#### Step 3: Remove the download quarantine attribute in Terminal
-
-1. Press `Command-Space` to open Spotlight, search for Terminal, and open it.
-2. Copy and paste the command below, then press Return:
-
-   ```sh
-   xattr -dr com.apple.quarantine "/Applications/Combo.app"
-   ```
-
-3. If there is no error, open Combo again from Applications. The command normally produces no output on success; stop troubleshooting if the app opens.
-4. If you see `Permission denied` or `Operation not permitted`, retry with administrator authorization:
-
-   ```sh
-   sudo xattr -dr com.apple.quarantine "/Applications/Combo.app"
-   ```
-
-   Enter your Mac login password and press Return. Terminal does not display the characters as you type.
-5. If you see `No such file`, check that the app is in `/Applications`. If you installed it elsewhere, change the command to use its actual path. If it still will not open, continue to Step 4.
-
-This step removes the download quarantine attribute from `Combo.app`. A new download or replacement may carry that attribute again.
-
-#### Step 4: The app still will not open, or is reported as damaged
-
-1. Download a fresh package for your Mac from [Releases](https://github.com/fanglinwei/Combo/releases). Quit any existing Combo instance, replace the old app in Applications, and try opening the new copy.
-2. If the fresh copy still will not open, run this read-only command in Terminal to check the app's signature and its nested code:
-
-   ```sh
-   codesign --verify --deep --strict --verbose=2 "/Applications/Combo.app"
-   ```
-
-3. If verification passes but the app remains blocked, return to Step 2 to check the system exception. If verification fails, include the full error, macOS version, and Combo release version in an [issue](https://github.com/fanglinwei/Combo/issues). You can also [build from source](#build-from-source) to create a local copy.
-
-<details>
-<summary>Optional: Local ad-hoc re-signing for advanced troubleshooting</summary>
-
-Use this only to attempt to repair the outer app signature when a fresh download still has a signing error, you trust its source, and the bundled helpers have intact signatures. Normal installation does not require this step.
-
-1. Quit Combo.
-2. Run the following command in Terminal:
-
-   ```sh
-   sudo codesign --force --sign - "/Applications/Combo.app"
-   ```
-
-3. Enter your Mac login password, then run the verification command from Step 4 again.
-4. If verification passes, open Combo from Applications; return to Step 2 if it remains blocked. If verification still fails, report the error or build from source.
-
-Local re-signing may require granting Location or Bluetooth access again. It does not replace Developer ID signing or Apple notarization, and does not guarantee that a system update or replacement install will never prompt again. The signing approach follows [Apple's code-signing guidance](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac).
-
-</details>
+[Static preview](docs/assets/combo-menu-bar-preview.png) · [Icon gallery](docs/product/icon-gallery.md)
 
 ## Getting started
 
-1. **Open the panel.** Launch Combo and click its menu bar icon. The one-page welcome shows the basic interaction; click Get Started to finish. Revisit it in Settings → About.
-2. **Use what you need.** Choose Battery, Wi-Fi, or Sound, or control the current media session. Grant the permissions required for the features you use.
-3. **Set your preferences.** Click the gear button to choose appearance, language, and launch at login. General includes a system Wi-Fi settings link; Appearance includes battery display preferences. System icon hiding instructions and other help are in About.
+On first launch, click **Get Started** or press Return to finish the welcome guide. You can revisit it in **Settings → About → Getting started**.
 
-Closing settings keeps Combo running. System icons are managed manually in macOS settings.
+| Action | How |
+| --- | --- |
+| Open or close the overview | Click the Combo icon in the menu bar. Click again to close it. |
+| See details | Click **Battery**, **Wi-Fi**, or **Sound** in the overview. Press `Esc` to go back. |
+| Jump straight to a section | Right-click or Control-click the icon to open a detail page, go to Settings, or quit Combo. |
+| Check headphone batteries | Hover over a battery ring in the overview to see its percentage. Open **Sound** to keep all percentages visible. |
+| Change preferences | Click the gear in the upper right. In **General**, choose English or Simplified Chinese and set whether Combo opens at login. In **Appearance**, choose a theme and customize playback bars and the low battery percentage. |
+
+Closing Settings leaves Combo running in the menu bar. To free up space, follow **Settings → About → System Icon Hiding Instructions** to hide duplicate macOS icons manually.
+
+## Features
+
+- **Media playback** — See the track, artwork, and source app. Pause, resume, skip tracks, or open the player. Available controls depend on what the player shares with macOS.
+- **Sound and AirPods** — Switch outputs, adjust volume, or mute audio. Scroll the device list with your trackpad and drag the slider to change volume. Supported earbuds report separate battery levels for each earbud and the case. On compatible AirPods, you can also switch noise control modes.
+- **Wi-Fi** — See whether your Mac is using Wi-Fi or Ethernet even without Location access. Grant access to see network names, nearby networks, signal strength, and security details. Select a network or Personal Hotspot to finish connecting in System Settings.
+- **Battery** — Check charging status, battery health, and the charge limit when available. Switch between supported energy modes. If a manual limit has paused charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later.
+
+### Interface preview
+
+| Overview · dark | Settings · light |
+| :---: | :---: |
+| <img src="docs/assets/ui-1.3.0/panel.jpg" width="352" alt="1.3.0 overview design showing media, battery, Wi-Fi, AirPods battery and volume"> | <img src="docs/assets/ui-1.3.0/settings.jpg" width="420" alt="1.3.0 light settings design with a toolbar, appearance options and an icon preview"> |
+
+These design mockups use sample data and Chinese labels from version 1.3.0. The current app has updated icons, headphone battery displays, and settings.
+
+[Design notes and detail views](docs/design/liquid-glass/README.md) · [Interactive mockup](https://fanglinwei.github.io/Combo/design/liquid-glass/) · [Icon design](docs/design/liquid-glass/icons/README.md)
+
+## Requirements and installation
+
+The **Combo 1.3.4 (Build 107)** DMG requires **Apple Silicon (arm64)** and **macOS 26 or later**. There’s no Intel package, and source builds on Intel Macs are unverified.
+
+> [!IMPORTANT]
+> Combo is ad-hoc signed and has not been notarized by Apple. Download it from this repository’s [GitHub Releases](https://github.com/fanglinwei/Combo/releases) and check the SHA-256 digest in the matching release notes.
+
+### Manual installation
+
+1. On the [latest release page](https://github.com/fanglinwei/Combo/releases/latest), download the file ending in `-arm64.dmg` under **Assets**. Quit Combo first if you’re replacing an existing copy.
+2. Open the DMG and drag **Combo.app** into **Applications**. The disk image includes an installation guide.
+3. Open Combo from **Applications**. The welcome guide shows you where to find the icon in the menu bar.
+
+<details>
+<summary>How do I verify the download or handle a warning on first launch?</summary>
+
+In Terminal, type `shasum -a 256` followed by a space. Drag the downloaded DMG into the Terminal window and press Return. Compare the entire digest with the SHA-256 value in the release notes for that version.
+
+- If the digest differs or macOS says the file is damaged, stop and download a fresh copy. If macOS reports malware or warns that the app will damage your computer, do not open it.
+- If macOS only says it can’t verify the developer, confirm the source and digest first. Then follow [Apple’s instructions](https://support.apple.com/en-us/102445) to find Combo in **System Settings → Privacy & Security** and choose **Open Anyway**.
+- If Combo still won’t open, run this read-only signature check and include any errors in a [GitHub issue](https://github.com/fanglinwei/Combo/issues).
+
+```sh
+codesign --verify --deep --strict --verbose=2 "/Applications/Combo.app"
+```
+
+</details>
+
+### In-app updates
+
+Open **Settings → About → Software Updates** and click **Check for Updates…**. Release builds check daily by default. A dot on the gear in the overview indicates that an update is available. You can turn off automatic checks in the same section. Combo asks for confirmation before downloading, installing, and restarting.
 
 ## Permissions and privacy
 
-**Your data stays on your Mac.** Combo does not upload device status, network lists, or Wi-Fi passwords. It reads system media sessions without recording audio or reading webpage contents, and does not read your location coordinates. AirPlay discovery uses the local network.
+Combo requests access as you use each feature. You can skip a request and grant access later.
 
-Grant access for the features you use; optional features can be skipped. You can manage access in System Settings.
-
-| Permission or authorization | When it is needed |
+| Permission | What Combo uses it for |
 | --- | --- |
-| Location | Displaying Wi-Fi names and scanning nearby networks, as required by macOS. |
-| Bluetooth | Identifying connected audio devices and using supported headphone battery and listening controls. |
-| Local Network | Discovering nearby AirPlay devices after you enable the feature. |
-| Administrator authorization | Changing the energy mode for the current power source. |
+| Location | macOS requires this to show Wi-Fi names and scan nearby networks. Combo doesn’t read your coordinates. |
+| Bluetooth | Identify connected audio devices, read supported headphone batteries, and change listening modes. |
+| Local Network | Discover nearby AirPlay devices. Connect to them in macOS Sound settings. |
+| Administrator authorization | Change the energy mode for the current power source. The mode stays in effect after you quit Combo. |
 
-**Wi-Fi passwords:** connections are handled in system Wi-Fi settings. Combo does not read or save Wi-Fi passwords or request related Keychain access.
-
-System icon hiding is guided by pictures. Combo does not read, record, or restore these settings and does not request Accessibility access.
+Combo doesn’t upload device status or network lists, read or store Wi-Fi passwords, or require Accessibility access. It gets media information from macOS media sessions without reading web pages. Update checks contact GitHub for release information. Sparkle’s system profiling is disabled.
 
 ## Compatibility
 
-The minimum macOS version describes the app's deployment target. Device controls and integrations also depend on hardware capabilities and the availability of system interfaces.
+Media playback, AirPods controls, AirPlay route details, Personal Hotspot, and some battery features use private macOS interfaces that can change with system updates. Availability depends on your hardware and macOS build.
 
-| Area | Current scope |
+| Feature | Requirements and limits |
 | --- | --- |
-| Personal Hotspot details | Detailed discovery is enabled only on macOS build `26A428`, the build used for validation. Other builds retain the system Wi-Fi settings entry point. |
-| High energy usage apps | Enabled only on Apple Silicon and macOS build `26A428`, with the expected system configuration. Uses the system's recent energy report, not watt measurements or an independent ranking. |
-| AirPods controls | Available according to device and system capabilities. Private selectors were validated on build `26A428`; support for every model and macOS version is not established. Spatial Audio is managed in system settings. |
-| Charging controls | Temporarily lifting a supported manual limit is available only when the live state permits it. Permanent charge-limit editing and pauses caused solely by Optimized Battery Charging are not supported. |
-| AirPlay discovery | Browses `_airplay._tcp`. Devices advertising only `_raop._tcp`, including some AirPlay 1 devices, are outside the current discovery scope. Nearby-device connections use system settings. |
-| Network indication | Represents the default network path and connection medium. The menu bar Wi-Fi symbol does not measure signal strength or test internet reachability; signal levels appear in the network list. |
-| Output volume | Depends on the output's controls. For an output that cannot be adjusted from the Mac, use the device's own controls. |
+| Network icon | Shows how your Mac is connected. Check the Wi-Fi list for signal strength. The icon can’t tell you whether the internet is reachable. |
+| Personal Hotspot details | Available only on macOS build `26A428`. You can still open Wi-Fi settings on other builds. |
+| High Energy Use | Requires Apple Silicon, macOS build `26A428`, and a supported system configuration. The list uses recent macOS energy reports and doesn’t measure live wattage. |
+| Charge limits | **Charge to Full Now** temporarily overrides a manual limit. It can’t edit the limit permanently or override a pause caused solely by Optimized Battery Charging. |
+| AirPods | Listening modes vary by model and macOS version. The private interfaces were tested on build `26A428`. Manage Spatial Audio in System Settings. |
+| AirPlay | Combo discovers devices advertising `_airplay._tcp`. Devices advertising only `_raop._tcp`, including some AirPlay 1 devices, won’t appear. |
+| Volume | If macOS can’t adjust the current output, use the device’s own controls or remote. |
 
-Media playback, AirPods, AirPlay route details, hotspots, and some battery integrations use private system interfaces. These may change with macOS updates. When information or an operation is unavailable, Combo shows an unavailable state or keeps an entry point to the relevant system settings.
-
-Implementation and device notes: [Battery controls](docs/engineering/battery.md), [Sound and AirPods](docs/engineering/audio.md#airpods), [AirPlay](docs/engineering/audio.md#airplay), and [Personal Hotspot](docs/engineering/network.md#hotspot). These detailed notes are currently in Chinese. Start with the [developer documentation index](docs/README.md) for product specifications, implementation notes, research, and release maintenance.
+For implementation details in Chinese, see [Battery controls](docs/engineering/battery.md), [Sound and AirPods](docs/engineering/audio.md#airpods), [AirPlay](docs/engineering/audio.md#airplay), [Personal Hotspot](docs/engineering/network.md#hotspot), and the [developer documentation index](docs/README.md).
 
 ## Troubleshooting
 
 **Why is the Wi-Fi name missing?**
 
-Check Location access for Combo in System Settings, then return to Combo and refresh. Local ad-hoc rebuilds can change the app's signing identity and may require granting access again.
+Turn on Wi-Fi and open Wi-Fi details in Combo. Choose **Allow Location Access…** the first time. If you previously declined, choose **Open Location Settings…** and enable access for Combo. When you return, Combo scans for nearby networks automatically.
 
-**Why is my player missing, or why are playback bars still?**
+**Why is my player missing, or why aren’t the bars moving?**
 
-The player must report a media session to macOS. Check whether it is actually playing, whether playback animation is enabled, and whether macOS Reduce Motion is on. Muting sound takes priority over playback bars. The bars indicate playback state and do not follow the audio waveform.
+The player needs to report playback to macOS. Muting audio or setting volume to zero replaces the bars with a mute symbol. Turning off playback animation shows volume dots. With Reduce Motion enabled in macOS, the bars stay still.
 
-**Why is an AirPods, hotspot, or battery control unavailable?**
+**How do I bring back hidden system icons?**
 
-Check the permissions and compatibility table above. Some capabilities require a supported device or the specifically validated system build. Use the accompanying system settings entry point when the direct operation is unavailable.
-
-**Will the system's icons come back when I quit?**
-
-Turn them back on manually in macOS menu bar settings. Quitting Combo does not change system icon settings.
+Open **System Settings → Menu Bar** and reselect the icons you want. Quitting Combo leaves your choices in place.
 
 ## Build from source
 
 ### Development environment
 
-Use a full Xcode installation with the macOS 26 SDK or later. The current development environment is **Xcode 27.0**. The project uses Swift, SwiftUI, AppKit, and bundled Objective-C/C helpers; it uses Sparkle 2.10.0 for software updates through Swift Package Manager.
+Use a full Xcode installation with the macOS 26 SDK or later. The project uses Swift, SwiftUI, AppKit, and bundled Objective-C/C helpers. Swift Package Manager provides Sparkle 2.10.0 for software updates.
 
 ```sh
 git clone https://github.com/fanglinwei/Combo.git
@@ -238,11 +165,11 @@ cd Combo
 open Combo.xcodeproj
 ```
 
-Select the **Combo** scheme in Xcode and run it on your Mac. Debug launches open settings automatically; Release uses the first-launch guide.
+Select the **Combo** scheme in Xcode and run it on your Mac. Debug builds disable software update checks.
 
 ### Command-line builds
 
-From the repository root:
+Run these commands from the repository root.
 
 ```sh
 # Debug
@@ -252,7 +179,7 @@ From the repository root:
 COMBO_CONFIGURATION=Release ./build.sh
 ```
 
-The script defaults to `/Applications/Xcode.app/Contents/Developer`. If Xcode is installed elsewhere, set `COMBO_DEVELOPER_DIR` to its `Contents/Developer` directory. It builds for the host architecture; it does not produce a Universal package.
+The script builds for your Mac’s architecture and defaults to `/Applications/Xcode.app/Contents/Developer`. If Xcode is installed elsewhere, set `COMBO_DEVELOPER_DIR` to its `Contents/Developer` directory.
 
 Build products are in Xcode's DerivedData under `Build/Products/Debug` or `Build/Products/Release`. Use **Product → Show Build Folder in Finder** in Xcode to locate them.
 
@@ -272,7 +199,7 @@ For code changes, keep the scope focused, run `./verify.sh`, and describe the be
 
 ## Acknowledgments
 
-Thanks to the projects whose implementation research informed Combo:
+These projects helped us understand how macOS handles media and charging.
 
 - [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) — reference for reading macOS media sessions.
 - [Ampere](https://github.com/az-code-lab/ampere) and [OpenDente](https://github.com/killerk3emstar/OpenDente) — references for native battery and charging behavior.
