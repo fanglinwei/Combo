@@ -123,18 +123,18 @@ extension IntegrationTests {
             window.orderFrontRegardless()
             let top = window.frame.maxY
             let chrome = window.frame.height - window.contentLayoutRect.height
-            delegate.updateSettingsContentHeight(280)
+            delegate.settingsWindow.updateContentHeight(280)
             try await Task.sleep(for: .milliseconds(50))
             #expect(abs(window.frame.height - (280 + chrome)) < 1)
             #expect(abs(window.frame.maxY - top) < 1)
 
             store.reduceMotion = false
-            delegate.updateSettingsContentHeight(520)
+            delegate.settingsWindow.updateContentHeight(520)
             try await Task.sleep(for: .milliseconds(70))
             #expect(window.frame.height > 280 + chrome && window.frame.height < 520 + chrome,
                     "Window growth must have intermediate frames: \(window.frame)")
             let interrupted = window.frame.height
-            delegate.updateSettingsContentHeight(340)
+            delegate.settingsWindow.updateContentHeight(340)
             try await Task.sleep(for: .milliseconds(20))
             #expect(abs(window.frame.height - interrupted) < 100, "Retarget from the current visible height")
             try await Task.sleep(for: .milliseconds(400))
@@ -142,11 +142,11 @@ extension IntegrationTests {
             #expect(abs(window.frame.maxY - top) < 1, "Keep the titlebar stationary")
 
             store.reduceMotion = true
-            delegate.updateSettingsContentHeight(10_000)
+            delegate.settingsWindow.updateContentHeight(10_000)
             try await Task.sleep(for: .milliseconds(50))
             #expect(window.frame.minY >= screen.minY - 1 && window.frame.maxY <= screen.maxY + 1,
                     "Long content must fit the available screen")
-            delegate.updateSettingsContentHeight(280)
+            delegate.settingsWindow.updateContentHeight(280)
             try await Task.sleep(for: .milliseconds(50))
             #expect(abs(window.frame.height - (280 + chrome)) < 1, "Reduced Motion resizes immediately")
         }

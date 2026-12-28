@@ -11,17 +11,24 @@ extension IntegrationTests {
             let store = Store(monitorsSystem: false)
             defer { store.stop() }
             let delegate = AppDelegate(store: store)
-            #expect(delegate.responds(to: #selector(NSResponder.mouseEntered(with:))))
-            #expect(delegate.responds(to: #selector(NSResponder.mouseExited(with:))))
-            #expect(delegate.canShowHover)
+            #expect(delegate.menuBar.responds(to: #selector(NSResponder.mouseEntered(with:))))
+            #expect(delegate.menuBar.responds(to: #selector(NSResponder.mouseExited(with:))))
+            let button = NSStatusBarButton(frame: NSRect(x: 0, y: 0, width: 30, height: 22))
+            delegate.menuBar.start(button: button)
+            #expect(button.trackingAreas.contains { $0.owner === delegate.menuBar })
+            #expect(button.image != nil)
+            delegate.menuBar.stop()
+            #expect(!button.trackingAreas.contains { $0.owner === delegate.menuBar })
+
+            #expect(delegate.menuBar.canShowHover)
             store.menuBarPointer = true
-            #expect(!delegate.canShowHover)
+            #expect(!delegate.menuBar.canShowHover)
             store.menuBarPointer = false
             store.panelVisible = true
-            #expect(!delegate.canShowHover)
+            #expect(!delegate.menuBar.canShowHover)
             store.panelVisible = false
             store.screenActive = false
-            #expect(!delegate.canShowHover)
+            #expect(!delegate.menuBar.canShowHover)
 
             #expect(HoverPlayback.offset(elapsed: 1, width: 252) == 0)
             #expect(abs(HoverPlayback.offset(elapsed: 2.2, width: 252) + 28) < 0.01)

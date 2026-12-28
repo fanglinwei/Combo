@@ -15,8 +15,9 @@ extension IntegrationTests {
             let title = "Song " + String(repeating: "🎧", count: 50)
             store.mediaTrack = MediaTrack(title: title, artist: "Alice\nLee", source: "",
                                           bundleIdentifier: nil, playing: true, artwork: nil)
-            func summary() -> String { store.menuBarSummary.accessibilityLabel }
-            #expect(store.menuBarSummary.track == "Alice Lee – " + title)
+            var hover: MenuBarSummary { store.menuBarSummary(for: store.snapshot) }
+            func summary() -> String { hover.accessibilityLabel }
+            #expect(hover.track == "Alice Lee – " + title)
             #expect(summary().hasPrefix(L("正在播放") + "  Alice Lee – " + title))
             #expect(!summary().contains("Private"))
             #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
@@ -24,12 +25,12 @@ extension IntegrationTests {
             store.animate = false
             store.mediaTrack = MediaTrack(title: "New song", artist: "", source: "",
                                           bundleIdentifier: nil, playing: true, artwork: nil)
-            #expect(!store.menuBarSummary.animateBars && store.menuBarSummary.track == "New song")
+            #expect(!hover.animateBars && hover.track == "New song")
             store.live.playing = false
             store.battery.hasInternalBattery = false
-            #expect(store.menuBarSummary.track == nil && !summary().contains("76%"))
+            #expect(hover.track == nil && !summary().contains("76%"))
             store.scene = .music
-            #expect(!summary().contains("Headphones") && store.menuBarSummary.rows.isEmpty)
+            #expect(!summary().contains("Headphones") && hover.rows.isEmpty)
             store.scene = .live
             store.live.volume = nil
             #expect(summary().contains("—"))

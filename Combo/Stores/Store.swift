@@ -105,8 +105,7 @@ enum SystemPermissionAlert {
     private let network: NetworkStatus?
     @Published private(set) var localAddresses: [LocalAddress] = []
     let wifi: WiFiControl
-    var menuBarSummary: MenuBarSummary {
-        let state = snapshot
+    func menuBarSummary(for state: Snapshot) -> MenuBarSummary {
         guard scene == .live else { return MenuBarSummary(hint: L("演示 · ") + state.statusDescription, rows: []) }
         var rows: [MenuBarSummary.Row] = []
         if state.showsBattery {
