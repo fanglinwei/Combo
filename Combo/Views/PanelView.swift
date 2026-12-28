@@ -3,7 +3,7 @@ import AppKit
 
 enum PanelSection: String {
     var title: String { LKey(rawValue) }
-    case battery = "电池", wifi = "Wi‑Fi", sound = "声音"
+    case battery = "电池", wifi = "网络", sound = "声音"
     var symbol: String {
         switch self {
         case .battery: "battery.75percent"
@@ -202,7 +202,7 @@ struct PanelView: View {
         Button { store.detailSection = section } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 7) {
-                    CategoryIcon(symbol: section.symbol, color: section == .battery ? palette.iconGreen : palette.iconBlue)
+                    CategoryIcon(symbol: section == .wifi ? networkGlyph(store.snapshot.network) : section.symbol, color: section == .battery ? palette.iconGreen : palette.iconBlue)
                     Text(section.title).font(.system(size: 12, weight: .medium))
                     Spacer(minLength: 0)
                     disclosure(section)
@@ -288,7 +288,9 @@ struct PanelView: View {
         case .battery:
             BatteryDetail(store: store)
         case .wifi:
-            WiFiSection(wifi: wifi, hotspots: store.hotspots, route: snapshot.network, active: store.screenActive && store.panelVisible && store.scene == .live,
+            WiFiSection(wifi: wifi, hotspots: store.hotspots, route: snapshot.network,
+                        addresses: store.scene == .live ? store.localAddresses : [], copyAddress: store.copyAddress,
+                        active: store.screenActive && store.panelVisible && store.scene == .live,
                         systemMessage: store.message.string, openSettings: { store.openSystemSettings("wifi") },
                         openLocationSettings: { store.openSystemSettings("location") })
         case .sound:

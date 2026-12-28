@@ -648,3 +648,8 @@
 "%lld 分钟" = "%lld minutes";
 "预计可用 %@" = "Estimated %@ remaining";
 "预计 %@后充满" = "Full in %@";
+"多条网络路径" = "Multiple Network Routes";
+"本机地址" = "Local Addresses";
+"已复制" = "Copied";
+"复制地址" = "Copy Address";
+"复制失败，请重试。" = "Could not copy. Try again.";

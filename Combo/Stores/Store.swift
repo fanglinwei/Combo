@@ -77,6 +77,7 @@ enum SystemPermissionAlert {
     private var lastVolumeChange: TimeInterval?
     private var observers: [NSObjectProtocol] = []
     private let network: NetworkStatus?
+    @Published private(set) var localAddresses: [LocalAddress] = []
     let wifi: WiFiControl
     var snapshot: Snapshot {
         var result = snapshot(for: scene)
@@ -127,10 +128,11 @@ enum SystemPermissionAlert {
         audio.onOutputChange = { [weak self] in self?.showCenterHint(.output) }
         audio.onAudioReset = { [weak self] _ in self?.clearVolumeHint() }
         audio.onMessage = { [weak self] in self?.message = $0 }
-        network?.update = { [weak self] name, symbol in
+        network?.update = { [weak self] name, symbol, addresses in
             guard let self else { return }
             self.updateNetwork(name, symbol: symbol)
-            if self.panelVisible { self.wifi.refresh() }
+            self.localAddresses = addresses
+            self.wifi.refresh()
         }
         mediaPlayback.update = { [weak self] state in
             self?.live.playing = state.playing
@@ -176,7 +178,15 @@ enum SystemPermissionAlert {
         guard monitorsSystem else { return }
         reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         login = SMAppService.mainApp.status == .enabled
-        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network?.refresh(); wifi.refresh(); audio.bluetoothPermission.refresh()
+        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network?.refresh(); audio.bluetoothPermission.refresh()
+    }
+    func copyAddress(_ address: LocalAddress) -> Bool {
+        guard scene == .live, let network else { return false }
+        network.refresh()
+        guard localAddresses.contains(address) else { return false }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        return pasteboard.setString(address.value, forType: .string)
     }
     func updateNetwork(_ name: String, symbol: String) {
         if symbol != live.symbol && (symbol == "exclamationmark" || symbol == "wifi.slash"),

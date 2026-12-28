@@ -26,16 +26,32 @@ struct WiFiControlTests {
         #expect(wifi.summary(route: "Wi-Fi").title == L("Wi‑Fi 不可用"))
         wifi.powerOn = true
         #expect(wifi.summary(route: "Wi-Fi").title == L("正在使用 Wi‑Fi"))
-        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
-        #expect(wifi.summary(route: "等待连接").detail == L("等待连接"))
-        #expect(wifi.summary(route: "无可用路径").detail == L("无可用路径"))
+        #expect(wifi.summary(route: "等待连接").title == L("等待连接"))
+        #expect(wifi.summary(route: "无可用路径").title == L("无可用路径"))
         wifi.currentSSID = "Studio"
         #expect(wifi.summary(route: "Wi-Fi").title == "Studio")
         #expect(wifi.summary(route: "Wi-Fi").detail == L("已连接"))
-        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
+        #expect(wifi.summary(route: "有线网络").title == L("有线网络"))
+        #expect(wifi.summary(route: "多条网络路径").title == L("多条网络路径"))
         wifi.powerOn = false
-        #expect(wifi.summary(route: "有线网络").title == L("Wi‑Fi 已关闭"))
-        #expect(wifi.summary(route: "有线网络").detail == L("当前使用有线网络"))
+        #expect(wifi.summary(route: "有线网络").title == L("有线网络"))
+        #expect(wifi.summary(route: "有线网络").detail == L("Wi‑Fi 已关闭"))
+    }
+
+    @Test
+    func testPrimaryAddresses() throws {
+        let v4 = PrimaryInterface(version: "IPv4", name: "en0", medium: "wifi")
+        let v6 = PrimaryInterface(version: "IPv6", name: "en1", medium: "ethernet")
+        #expect(PrimaryInterface.isSplit([v4, v6]))
+        #expect(!PrimaryInterface.isSplit([v4, .init(version: "IPv6", name: "en0", medium: "wifi")]))
+        let addresses = v4.addresses(["192.0.2.1", "127.0.0.1", "192.0.2.1", "0.0.0.0", "224.0.0.1",
+                                     "255.255.255.255", "2001:db8::1", "invalid"])
+        #expect(addresses.map(\.value) == ["192.0.2.1"])
+        #expect(v6.addresses(["::", "::1", "ff02::1", "::ffff:127.0.0.1", "2001:db8::2", "192.0.2.1"]).map(\.value) == ["2001:db8::2"])
+        let old = try #require(addresses.first)
+        let other = PrimaryInterface(version: "IPv4", name: "en2", medium: "ethernet")
+        #expect(!other.addresses([old.value]).contains(old))
+        #expect(!v4.addresses(["192.0.2.2"]).contains(old))
     }
 
     @Test

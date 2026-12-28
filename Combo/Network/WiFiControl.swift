@@ -1,6 +1,40 @@
 import AppKit
 import CoreLocation
 import CoreWLAN
+import Network
+
+struct LocalAddress: Hashable {
+    let version: String
+    let interface: String
+    let value: String
+}
+
+struct PrimaryInterface {
+    let version: String
+    let name: String
+    let medium: String
+
+    static func isSplit(_ paths: [PrimaryInterface]) -> Bool {
+        Set(paths.map(\.name)).count > 1
+    }
+
+    func addresses(_ values: [String]) -> [LocalAddress] {
+        var seen = Set<String>()
+        return values.compactMap { value in
+            guard !value.contains("%"), !value.utf8.contains(0), seen.insert(value).inserted else { return nil }
+            switch version {
+            case "IPv4":
+                guard let ip = IPv4Address(value), !ip.isLoopback, !ip.isMulticast,
+                      ip != .any, ip != .broadcast else { return nil }
+            case "IPv6":
+                guard let ip = IPv6Address(value), !ip.isLoopback, !ip.isMulticast,
+                      ip != .any, !ip.isIPv4Mapped else { return nil }
+            default: return nil
+            }
+            return LocalAddress(version: version, interface: name, value: value)
+        }
+    }
+}
 
 struct WiFiChoice: Identifiable {
     let network: CWNetwork
@@ -74,14 +108,16 @@ struct WiFiChoice: Identifiable {
     var scanFailed: Bool { !scanError.isEmpty }
 
     func summary(route: String) -> (title: String, detail: String?) {
-        let wired = route == "有线网络" ? L("当前使用有线网络") : nil
-        if powerOn == false { return (L("Wi‑Fi 已关闭"), wired) }
-        if powerOn == nil { return (L("Wi‑Fi 不可用"), wired) }
-        if let name = currentSSID, !name.isEmpty {
-            return (name, route == "Wi-Fi" ? L("已连接") : wired ?? LKey(route))
+        if route == "Wi-Fi" {
+            guard powerOn != nil else { return (L("Wi‑Fi 不可用"), nil) }
+            if let name = currentSSID, !name.isEmpty, powerOn == true { return (name, L("已连接")) }
+            return (L("正在使用 Wi‑Fi"), nil)
         }
-        if route == "Wi-Fi" { return (L("正在使用 Wi‑Fi"), nil) }
-        return (L("Wi‑Fi 已开启"), wired ?? LKey(route))
+        if route == "有线网络" || route == "多条网络路径" {
+            if powerOn == false { return (LKey(route), L("Wi‑Fi 已关闭")) }
+            return (LKey(route), powerOn == true ? L("Wi‑Fi 已开启") : nil)
+        }
+        return (LKey(route), nil)
     }
     /// 只有本次主动请求且尚未作答时保护面板；未请求的 notDetermined 不算。
     private var requestedLocation = false

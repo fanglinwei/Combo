@@ -12,8 +12,8 @@ extension IntegrationTests {
             defer { store.stop() }
             let delegate = AppDelegate(store: store)
             for (language, titles) in [
-                (AppLanguage.simplifiedChinese, ["电池", "声音", "Wi‑Fi", "设置…", "退出 Combo"]),
-                (AppLanguage.english, ["Battery", "Sound", "Wi‑Fi", "Settings…", "Quit Combo"])
+                (AppLanguage.simplifiedChinese, ["电池", "声音", "网络", "设置…", "退出 Combo"]),
+                (AppLanguage.english, ["Battery", "Sound", "Network", "Settings…", "Quit Combo"])
             ] {
                 Localization.shared.selection = language
                 store.battery.hasInternalBattery = true
