@@ -7,7 +7,7 @@
 <p align="center">Check battery and network status, switch audio outputs, and control playback from your Mac’s menu bar.</p>
 
 <p align="center">
-  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.4-007EC6?style=flat-square" alt="Combo 1.3.4"></a>
+  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.4.0-007EC6?style=flat-square" alt="Combo 1.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-007EC6?style=flat-square" alt="MIT License"></a>
   <a href="#requirements-and-installation"><img src="https://img.shields.io/badge/platform-macOS%2026%2B-999999?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 26 or later"></a>
 </p>
@@ -67,7 +67,7 @@ The **40%** next to **Output** is the volume. Check the row below for earbud bat
 
 ## Requirements and installation
 
-**Combo 1.3.4 (Build 107)** requires an Apple Silicon Mac running macOS 26 or later.
+**Combo 1.4.0 (Build 108)** requires an Apple Silicon Mac running macOS 26 or later.
 
 > Combo uses an ad hoc signature. Apple hasn’t notarized the app. Download the file ending in `-arm64.dmg` from [GitHub Releases](https://github.com/fanglinwei/Combo/releases/latest). Use `shasum -a 256` to check its SHA-256 digest against the release notes.
 

@@ -7,7 +7,7 @@
 <p align="center">在 Mac 菜单栏查看电量和网络，切换音频输出、调节音量或切歌。</p>
 
 <p align="center">
-  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.4-007EC6?style=flat-square" alt="Combo 1.3.4"></a>
+  <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.4.0-007EC6?style=flat-square" alt="Combo 1.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-007EC6?style=flat-square" alt="MIT 开源协议"></a>
   <a href="#系统要求与安装"><img src="https://img.shields.io/badge/platform-macOS%2026%2B-999999?style=flat-square&amp;logo=apple&amp;logoColor=white" alt="macOS 26 或更新版本"></a>
 </p>
@@ -67,7 +67,7 @@
 
 ## 系统要求与安装
 
-**Combo 1.3.4（Build 107）** 适用于 Apple Silicon Mac，需要 macOS 26 或更高版本。
+**Combo 1.4.0（Build 108）** 适用于 Apple Silicon Mac，需要 macOS 26 或更高版本。
 
 > Combo 使用 ad hoc 签名，未经 Apple 公证。请从 [GitHub Releases](https://github.com/fanglinwei/Combo/releases/latest) 下载 `-arm64.dmg` 安装包，用 `shasum -a 256` 核对发布说明中的 SHA-256。
 
