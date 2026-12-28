@@ -1,10 +1,41 @@
 import Testing
 import Foundation
 import AppKit
+import SwiftUI
 @testable import ComboTestHost
 
 extension IntegrationTests {
     struct ApplicationMenuTests {
+        @Test @MainActor
+        func testMenuBarHoverWithoutWindows() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            let delegate = AppDelegate(store: store)
+            #expect(delegate.responds(to: #selector(NSResponder.mouseEntered(with:))))
+            #expect(delegate.responds(to: #selector(NSResponder.mouseExited(with:))))
+            #expect(delegate.canShowHover)
+            store.menuBarPointer = true
+            #expect(!delegate.canShowHover)
+            store.menuBarPointer = false
+            store.panelVisible = true
+            #expect(!delegate.canShowHover)
+            store.panelVisible = false
+            store.screenActive = false
+            #expect(!delegate.canShowHover)
+
+            for dark in [false, true] {
+                let text = dark ? "Battery  85%\nNetwork  Wi-Fi\nOutput  Studio · 40%\nNow playing  " + String(repeating: "🎧", count: 32)
+                                : "电量  85%\n网络  Wi-Fi\n输出  耳机 · 40%"
+                let view = MenuBarSummaryView(summary: text).environment(\.colorScheme, dark ? .dark : .light)
+                let size = NSHostingView(rootView: view).fittingSize
+                #expect(size.width > 90 && size.width <= PanelView.width)
+                #expect(size.height > (dark ? 90 : 55))
+                let image = try #require(ImageRenderer(content: view).cgImage)
+                let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                Attachment.record(png, named: "hover-\(dark ? "dark" : "light").png")
+            }
+        }
+
         @Test @MainActor
         func testShortcutActionsAndRegistration() throws {
             for section in [PanelSection?.none, .wifi, .battery, .sound] {

@@ -6,6 +6,25 @@ final class ComboPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
+struct MenuBarSummaryView: View {
+    let summary: String
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        let palette = ComboPalette.standard(isDark: colorScheme == .dark)
+        let font = NSFont.preferredFont(forTextStyle: .callout)
+        // Give the hosting view a definite width so its fitting height includes wrapped lines.
+        let width = ceil((summary as NSString).size(withAttributes: [.font: font]).width)
+        Text(verbatim: summary)
+            .font(Font(font)).lineSpacing(3)
+            .foregroundStyle(palette.primaryText)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(width: min(width, PanelView.width - 24), alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(palette.canvasTop, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     let store: Store
 
@@ -35,6 +54,9 @@ final class ComboPanel: NSPanel {
     private var normalApplicationPID: pid_t?
     private var permissionReturnPID: pid_t?
     private var pointerWindow: NSPanel?
+    private var hoverWindow: NSPanel?
+    private var hoverTask: Task<Void, Never>?
+    private var statusSummary = ""
     private var pointerChange: AnyCancellable?
     private var detailChange: AnyCancellable?
     private var escapeMonitor: Any?
@@ -70,6 +92,8 @@ final class ComboPanel: NSPanel {
         status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         status.button?.wantsLayer = true
         status.button?.layer?.cornerRadius = 12
+        status.button?.addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
+                                                     owner: self, userInfo: nil))
         change = store.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.updateIcon() } }
         detailChange = store.$detailSection.removeDuplicates().sink { [weak self] section in
             DispatchQueue.main.async { self?.updatePanelSection(section) }
@@ -101,6 +125,7 @@ final class ComboPanel: NSPanel {
         let appearance = selectedAppearance
         settings?.appearance = appearance
         panel?.appearance = appearance
+        hoverWindow?.appearance = appearance
     }
     func localizeServicesMenu() {
         guard let services = NSApp.servicesMenu else { return }
@@ -132,9 +157,11 @@ final class ComboPanel: NSPanel {
         panelHighlight.update(active: store.panelVisible, animate: store.animate, at: now,
                               reducedMotion: s.reducedMotion || store.reduceMotion)
         let description = store.menuBarSummary
-        if status.button?.toolTip != description {
-            status.button?.toolTip = description
+        if !canShowHover { hideHover() }
+        if statusSummary != description {
+            statusSummary = description
             status.button?.setAccessibilityLabel(description)
+            if hoverWindow?.isVisible == true { showHover() }
         }
         drawIcon()
     }
@@ -179,6 +206,7 @@ final class ComboPanel: NSPanel {
         }
     }
     @objc func statusItemClicked() {
+        hideHover()
         if let event = NSApp.currentEvent,
            event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
             guard let button = status.button else { return }
@@ -222,6 +250,7 @@ final class ComboPanel: NSPanel {
     }
 
     @objc func togglePanel() {
+        hideHover()
         if store.panelVisible { closePanel() }
         else if let screen = status.button?.window?.screen ?? NSScreen.main {
             store.refresh()
@@ -315,6 +344,53 @@ final class ComboPanel: NSPanel {
             panel.animator().setFrame(frame, display: true)
         }
     }
+    var canShowHover: Bool {
+        store.screenActive && !store.panelVisible && !store.menuBarPointer
+    }
+
+    @objc(mouseEntered:) func mouseEntered(with event: NSEvent) {
+        guard canShowHover else { return }
+        hoverTask?.cancel()
+        hoverTask = Task { [weak self] in
+            do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+            self?.showHover()
+        }
+    }
+
+    @objc(mouseExited:) func mouseExited(with event: NSEvent) { hideHover() }
+
+    private func hideHover() {
+        hoverTask?.cancel()
+        hoverTask = nil
+        if hoverWindow?.isVisible == true { hoverWindow?.orderOut(nil) }
+    }
+
+    private func showHover() {
+        guard canShowHover, NSEvent.pressedMouseButtons == 0,
+              let anchor = statusAnchor, anchor.contains(NSEvent.mouseLocation),
+              let screen = status.button?.window?.screen else { hideHover(); return }
+        let window = hoverWindow ?? makeCalloutPanel()
+        window.hidesOnDeactivate = false
+        hoverWindow = window
+        let content = NSHostingView(rootView: MenuBarSummaryView(summary: statusSummary))
+        let frame = menuBarPanelFrame(anchor: anchor, size: content.fittingSize, visible: screen.visibleFrame)
+        window.contentView = content
+        window.setFrame(frame, display: true)
+        window.orderFrontRegardless()
+    }
+
+    private func makeCalloutPanel() -> NSPanel {
+        let window = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        window.appearance = selectedAppearance
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.hasShadow = true
+        window.level = .floating
+        window.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
+        window.ignoresMouseEvents = true
+        return window
+    }
+
     /// 欢迎页的贴边浮层：落在真实状态栏图标正下方，忽略鼠标事件、不抢焦点，只负责指路。
     /// 状态栏窗口在启动后一拍才落位，太早读到的是零高度占位 frame，所以要等它有效再放。
     private func updatePointer(_ show: Bool, attempt: Int = 0) {
@@ -336,17 +412,8 @@ final class ComboPanel: NSPanel {
         }
         let size = NSSize(width: 240, height: 68)
         let frame = NSRect(origin: calloutOrigin(anchor: anchor, size: size, visible: screen.visibleFrame), size: size)
-        let pointer = pointerWindow ?? NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        if pointerWindow == nil {
-            pointer.appearance = selectedAppearance
-            pointer.isOpaque = false
-            pointer.backgroundColor = .clear
-            pointer.hasShadow = true
-            pointer.level = .floating
-            pointer.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            pointer.ignoresMouseEvents = true
-            pointerWindow = pointer
-        }
+        let pointer = pointerWindow ?? makeCalloutPanel()
+        pointerWindow = pointer
         if !pointer.isVisible {
             pointer.contentView = NSHostingView(rootView: MenuBarCallout(reduceMotion: store.reduceMotion))
         }
@@ -621,6 +688,7 @@ final class ComboPanel: NSPanel {
         }
     }
     func applicationWillTerminate(_ notification: Notification) {
+        hideHover()
         store.shortcuts.stop()
         languageChange?.cancel()
         detailChange?.cancel()

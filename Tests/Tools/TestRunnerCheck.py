@@ -23,11 +23,17 @@ assert host["target"]["name"] == "ComboIntegrationTests"
 root, = host["selectedTests"]["suites"]
 assert root["name"] == "IntegrationTests"
 assert {suite["name"]: suite["testFunctions"] for suite in root["suites"]} == {
-    "ApplicationMenuTests": ["testStatusMenuActionsAndLocalization()"],
+    "ApplicationMenuTests": [
+        "testMenuBarHoverWithoutWindows()",
+        "testShortcutActionsAndRegistration()",
+        "testStatusMenuActionsAndLocalization()",
+    ],
     "DetailFeedbackTests": ["testIndependentBatteryFeedback()", "testWiFiFailureRecoveryAndBusyFeedback()", "testWiFiPermissionRecovery()"],
     "LocalizationTests": ["testBilingualResourcesAndPermissionDescriptions()"],
+    "SettingsLayoutTests": ["testNetworkAndShortcutLayoutsWithoutWindows()"],
     "SettingsPreferencesTests": ["testIconPreviewCatalogAndVariants()"],
     "StoreIsolationTests": [
+        "testHoverPrivacyAndLiveOutput()",
         "testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint()",
         "testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()",
         "testNetworkWarningInterruptsPassiveHintsOnly()",

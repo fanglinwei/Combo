@@ -31,6 +31,7 @@
               {
                 "name": "ApplicationMenuTests",
                 "testFunctions": [
+                  "testMenuBarHoverWithoutWindows()",
                   "testShortcutActionsAndRegistration()",
                   "testStatusMenuActionsAndLocalization()"
                 ]
