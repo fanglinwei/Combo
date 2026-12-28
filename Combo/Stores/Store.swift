@@ -3,6 +3,47 @@ import Combine
 import ApplicationServices
 import ServiceManagement
 
+struct MenuBarSummary: Equatable {
+    enum Kind: Equatable { case battery, network(String), output(muted: Bool, volume: String), headphones }
+    struct Row: Equatable {
+        let kind: Kind
+        let title: String
+        let value: String
+    }
+
+    static func headphoneRow(for output: OutputDeviceKind, battery: AudioBatteryDevice?, waiting: Bool) -> Row? {
+        guard case .bluetooth(let family) = output else { return nil }
+        let readings = battery?.gauges().compactMap { gauge in
+            gauge.percent.map { gauge.title + " \($0)%" }
+        } ?? []
+        let value: String
+        if !readings.isEmpty {
+            value = readings.joined(separator: " · ")
+        } else {
+            switch family {
+            case .speaker, .car, .unknown: return nil
+            default: value = waiting ? L("正在读取") : L("电量暂不可用")
+            }
+        }
+        return Row(kind: .headphones, title: L("耳机"), value: value)
+    }
+
+    var track: String?
+    var animateBars = true
+    var hint = ""
+    let rows: [Row]
+    var accessibilityLabel: String {
+        if !hint.isEmpty { return hint }
+        var lines = rows.map { row in
+            let line = row.title + "  " + row.value
+            if case .output(_, let volume) = row.kind { return line + "  " + volume }
+            return line
+        }
+        if let track { lines.insert(track.isEmpty ? L("正在播放") : L("正在播放") + "  " + track, at: 0) }
+        return lines.joined(separator: "\n")
+    }
+}
+
 /// 只读取屏幕上系统窗口的 PID 与透明度，不读取标题或截图，也不请求录屏/辅助功能权限。
 enum SystemPermissionAlert {
     static func isAgent(_ bundleIdentifier: String?) -> Bool {
@@ -38,6 +79,8 @@ enum SystemPermissionAlert {
     private var sceneStarted = ProcessInfo.processInfo.systemUptime
     private var sceneExpiry: Task<Void, Never>?
     @Published var animate: Bool { didSet { UserDefaults.standard.set(animate, forKey: "animate") } }
+    private var summaryUpdates: AnyCancellable?
+    let shortcuts = GlobalShortcuts()
     let battery = BatteryStore()
     let audio: AudioStore
     let hotspots = HotspotControl()
@@ -50,6 +93,10 @@ enum SystemPermissionAlert {
         return mediaTrack.title.isEmpty ? L("正在获取媒体信息") : mediaTrack.title
     }
     @Published var panelVisible = false
+    @Published var hoverVisible = false
+    var bluetoothSurfaceVisible: some Publisher<Bool, Never> {
+        $panelVisible.combineLatest($hoverVisible).map { $0 || $1 }.removeDuplicates()
+    }
     /// 权限请求覆盖整个等待过程；本地网络额外检查系统授权窗口，不能把 waiting 当成用户已拒绝。
     var permissionPromptActive: Bool {
         wifi.isRequestingLocation
@@ -77,7 +124,38 @@ enum SystemPermissionAlert {
     private var lastVolumeChange: TimeInterval?
     private var observers: [NSObjectProtocol] = []
     private let network: NetworkStatus?
+    @Published private(set) var localAddresses: [LocalAddress] = []
     let wifi: WiFiControl
+    func menuBarSummary(for state: Snapshot) -> MenuBarSummary {
+        guard scene == .live else { return MenuBarSummary(hint: L("演示 · ") + state.statusDescription, rows: []) }
+        var rows: [MenuBarSummary.Row] = []
+        if state.showsBattery {
+            let status = battery.hoverStatus
+            rows.append(.init(kind: .battery, title: L("电量"), value: status.isEmpty ? state.batteryText : state.batteryText + " · " + status))
+        }
+        let networkText = wifi.hoverTitle(route: state.network)
+        rows.append(.init(kind: .network(state.network), title: L("网络"), value: networkText))
+        let volume: String
+        if state.silenced { volume = L("静音") }
+        else if state.volume != nil { volume = state.volumeText }
+        else { volume = audio.deviceControlsVolume ? L("设备调节") : "—" }
+        let name = hoverName(state.output.string)
+        rows.append(.init(kind: .output(muted: state.silenced, volume: volume), title: L("输出"), value: name))
+        let headphones = audio.currentBattery
+        if screenActive, audio.bluetoothPermission.authorization == .allowedAlways,
+           hoverVisible || headphones != nil,
+           let row = MenuBarSummary.headphoneRow(for: audio.deviceKind, battery: headphones, waiting: audio.waitingForBattery) {
+            rows.append(row)
+        }
+        var summary = MenuBarSummary(rows: rows)
+        if state.playing, mediaTrack?.playing != false {
+            summary.track = [mediaTrack?.artist, mediaTrack?.title].compactMap { field in
+                field?.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            }.filter { !$0.isEmpty }.joined(separator: " – ")
+            summary.animateBars = animate
+        }
+        return summary
+    }
     var snapshot: Snapshot {
         var result = snapshot(for: scene)
         if scene != .live, let event = result.centerEvent {
@@ -127,10 +205,15 @@ enum SystemPermissionAlert {
         audio.onOutputChange = { [weak self] in self?.showCenterHint(.output) }
         audio.onAudioReset = { [weak self] _ in self?.clearVolumeHint() }
         audio.onMessage = { [weak self] in self?.message = $0 }
-        network?.update = { [weak self] name, symbol in
+        network?.onSSIDChange = { [weak self] interface in
+            guard let self, self.localAddresses.contains(where: { $0.interface == interface }) else { return }
+            self.wifi.associationRevision += 1
+        }
+        network?.update = { [weak self] name, symbol, addresses in
             guard let self else { return }
             self.updateNetwork(name, symbol: symbol)
-            if self.panelVisible { self.wifi.refresh() }
+            self.localAddresses = addresses
+            self.wifi.refresh()
         }
         mediaPlayback.update = { [weak self] state in
             self?.live.playing = state.playing
@@ -139,6 +222,10 @@ enum SystemPermissionAlert {
             self?.mediaControlsAvailable = state.controlsAvailable
         }
         guard monitorsSystem else { return }
+        summaryUpdates = Publishers.Merge3(battery.$chargeLimit.removeDuplicates().map { _ in () },
+                                          wifi.$currentSSID.removeDuplicates().map { _ in () },
+                                          audio.airpods.objectWillChange)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
         mediaPlayback.setEnabled(true)
         hotspotActivity = Publishers.CombineLatest3($panelVisible, $screenActive, wifi.$powerOn)
             .map { visible, active, power in visible && active && power == true }
@@ -150,12 +237,14 @@ enum SystemPermissionAlert {
             .map { visible, active, scene in visible && active && scene == .live }
             .removeDuplicates()
             .sink { [weak self] enabled in self?.audio.setNearbyDiscoveryActive(enabled) }
-        bluetoothActivity = Publishers.CombineLatest4($panelVisible, $screenActive, $scene, self.audio.bluetoothPermission.$authorization)
-            .map { visible, active, scene, authorization in visible && active && scene == .live && authorization == .allowedAlways }
-            .removeDuplicates()
-            // @Published 在赋值前发出事件，等授权值落地后再读取。
+        bluetoothActivity = Publishers.CombineLatest4(bluetoothSurfaceVisible, $screenActive, $scene, self.audio.bluetoothPermission.$authorization)
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] enabled in self?.audio.setBluetoothReadingActive(enabled) }
+            .sink { [weak self] visible, active, scene, authorization in
+                guard let self else { return }
+                let allowed = active && scene == .live && authorization == .allowedAlways
+                self.audio.setBluetoothReadingActive(visible && allowed)
+                if !allowed { self.audio.airpods.cancel() }
+            }
         battery.start()
         refresh()
         let nc = NSWorkspace.shared.notificationCenter
@@ -167,6 +256,7 @@ enum SystemPermissionAlert {
                 Task { @MainActor in
                     self?.screenActive = active
                     self?.mediaPlayback.setEnabled(active)
+                    self?.battery.resetChargingRate()
                     if active { self?.audio.invalidateRoute(); self?.refresh() }
                 }
             })
@@ -176,7 +266,15 @@ enum SystemPermissionAlert {
         guard monitorsSystem else { return }
         reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         login = SMAppService.mainApp.status == .enabled
-        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network?.refresh(); wifi.refresh(); audio.bluetoothPermission.refresh()
+        battery.refreshBattery(); audio.refreshAudio(); audio.refreshOutputs(); network?.refresh(); audio.bluetoothPermission.refresh()
+    }
+    func copyAddress(_ address: LocalAddress) -> Bool {
+        guard scene == .live, let network else { return false }
+        network.refresh()
+        guard localAddresses.contains(address) else { return false }
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        return pasteboard.setString(address.value, forType: .string)
     }
     func updateNetwork(_ name: String, symbol: String) {
         if symbol != live.symbol && (symbol == "exclamationmark" || symbol == "wifi.slash"),
@@ -261,6 +359,7 @@ enum SystemPermissionAlert {
         if battery.showsBattery { battery.displayEnabled = true }
     }
     func stop() {
+        summaryUpdates?.cancel()
         mediaPlayback.stop()
         centerHintTask?.cancel(); sceneExpiry?.cancel()
         battery.stop()

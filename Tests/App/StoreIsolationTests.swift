@@ -6,6 +6,56 @@ import Combine
 
 extension IntegrationTests {
     struct StoreIsolationTests {
+        @Test @MainActor
+        func testHoverSharesBluetoothReadingWithPanel() {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            var visibility: [Bool] = []
+            let observer = store.bluetoothSurfaceVisible.sink { visibility.append($0) }
+            defer { observer.cancel() }
+            store.hoverVisible = true
+            #expect(visibility == [false, true])
+            store.hoverVisible = false
+            store.panelVisible = true
+            store.hoverVisible = true
+            store.panelVisible = false
+            store.hoverVisible = false
+            #expect(visibility == [false, true, false, true, false])
+            #expect(store.audio.bluetoothPermission.askedAt == nil)
+        }
+
+        @Test @MainActor
+        func testHoverPrivacyAndLiveOutput() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            store.live = Snapshot(battery: 0.76, network: "Wi-Fi", volume: 0.38, output: "Headphones", playing: true)
+            store.wifi.currentSSID = "Private"
+            let title = "Song " + String(repeating: "🎧", count: 50)
+            store.mediaTrack = MediaTrack(title: title, artist: "Alice\nLee", source: "",
+                                          bundleIdentifier: nil, playing: true, artwork: nil)
+            var hover: MenuBarSummary { store.menuBarSummary(for: store.snapshot) }
+            func summary() -> String { hover.accessibilityLabel }
+            #expect(hover.track == "Alice Lee – " + title)
+            #expect(summary().hasPrefix(L("正在播放") + "  Alice Lee – " + title))
+            #expect(!summary().contains("Private"))
+            #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
+            #expect(summary().contains("Headphones  38%") && summary().contains("76%"))
+            store.animate = false
+            store.mediaTrack = MediaTrack(title: "New song", artist: "", source: "",
+                                          bundleIdentifier: nil, playing: true, artwork: nil)
+            #expect(!hover.animateBars && hover.track == "New song")
+            store.live.playing = false
+            store.battery.hasInternalBattery = false
+            #expect(hover.track == nil && !summary().contains("76%"))
+            store.scene = .music
+            #expect(!summary().contains("Headphones") && hover.rows.isEmpty)
+            store.scene = .live
+            store.live.volume = nil
+            #expect(summary().contains("—"))
+            store.live.muted = true
+            #expect(summary().contains("Headphones  " + L("静音")))
+        }
+
         @Test
         @MainActor
         func testNetworkWarningInterruptsPassiveHintsOnly() {

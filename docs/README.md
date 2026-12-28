@@ -7,6 +7,8 @@
 | 界面设计 | [界面与图标设计汇总](design/liquid-glass/README.md) | 总览、三页详情、设置、引导、AppIcon、中央／音频／充电图标及 README 配图来源 |
 | 产品规格 | [产品行为与设置](product/behavior.md) | 图标语义、优先级与时序、设置默认值、持久化、权限与恢复 |
 | 产品规格 | [图标状态示例](product/icon-gallery.md) | 原生图标演示 GIF、当前规则入口与重绘命令 |
+| 需求提案 | [版本规划与产品需求](product/roadmap.html) | 1.4–1.7 分阶段需求、验收用例与后续预研。下载 HTML 后可离线浏览或打印 |
+| 实施计划 | [1.4 功能落地计划](product/plan-1.4.html) | 电池估算、网络与本机地址、悬停摘要、全局快捷键的实施顺序、工作量与验收条件 |
 | 工程实现 | [应用入口与窗口](engineering/app.md) | SwiftUI App / Settings / Commands、AppKit 面板和测试宿主隔离 |
 | 工程实现 | [电池](engineering/battery.md) | 电源模式、临时充满、高耗能应用、私有 ABI 与验证边界 |
 | 工程实现 | [网络](engineering/network.md) | 默认路径、Wi-Fi 扫描与连接、密码与权限、个人热点 |

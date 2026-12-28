@@ -6,6 +6,47 @@ import SwiftUI
 
 extension IntegrationTests {
     struct SettingsLayoutTests {
+        @Test @MainActor
+        func testNetworkAndShortcutLayoutsWithoutWindows() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            store.wifi.powerOn = false
+            UserDefaults.standard.set(true, forKey: OnboardingState.completedKey)
+            let addresses = [LocalAddress(version: "IPv4", interface: "en0", value: "192.0.2.100"),
+                             LocalAddress(version: "IPv6", interface: "en1", value: "2001:db8:1234:5678:1234:5678:abcd:1234")]
+            for language in [AppLanguage.simplifiedChinese, .english] {
+                Localization.shared.selection = language
+                for dark in [false, true] {
+                    let palette = ComboPalette.settings(isDark: dark)
+                    let view = VStack(spacing: 24) {
+                        ShortcutSettings(shortcuts: store.shortcuts).frame(width: 500)
+                        WiFiSection(wifi: store.wifi, hotspots: store.hotspots, route: "多条网络路径",
+                                    addresses: addresses, copyAddress: { _ in false }, active: false,
+                                    systemMessage: "", openSettings: {}, openLocationSettings: {})
+                            .frame(width: PanelView.width - 52)
+                    }
+                    .font(.system(size: 13)).controlSize(.small).padding(20)
+                    .foregroundStyle(palette.primaryText).background(palette.canvasTop)
+                    .environment(\.colorScheme, dark ? .dark : .light)
+                    .environment(\.comboPalette, palette).environment(\.panelReduceMotion, true)
+                    let image = try #require(ImageRenderer(content: view).cgImage)
+                    #expect(image.width == 540 && (280...620).contains(image.height))
+                    let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                    Attachment.record(png, named: "network-keys-\(language.rawValue)-\(dark ? "dark" : "light").png")
+                    let appearance = SettingsView(store: store, page: .appearance) { _ in }
+                        .frame(width: SettingsLayout.width, height: 760).background(palette.canvasTop)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                    let hosting = NSHostingView(rootView: appearance)
+                    hosting.setFrameSize(hosting.fittingSize)
+                    hosting.layoutSubtreeIfNeeded()
+                    let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
+                    hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+                    let data = try #require(bitmap.representation(using: .png, properties: [:]))
+                    Attachment.record(data, named: "appearance-\(language.rawValue)-\(dark ? "dark" : "light").png")
+                }
+            }
+        }
+
         @Test
         @MainActor
         func testHelpDisclosureLayoutAcrossStatesAndPalettes() async throws {
@@ -82,18 +123,18 @@ extension IntegrationTests {
             window.orderFrontRegardless()
             let top = window.frame.maxY
             let chrome = window.frame.height - window.contentLayoutRect.height
-            delegate.updateSettingsContentHeight(280)
+            delegate.settingsWindow.updateContentHeight(280)
             try await Task.sleep(for: .milliseconds(50))
             #expect(abs(window.frame.height - (280 + chrome)) < 1)
             #expect(abs(window.frame.maxY - top) < 1)
 
             store.reduceMotion = false
-            delegate.updateSettingsContentHeight(520)
+            delegate.settingsWindow.updateContentHeight(520)
             try await Task.sleep(for: .milliseconds(70))
             #expect(window.frame.height > 280 + chrome && window.frame.height < 520 + chrome,
                     "Window growth must have intermediate frames: \(window.frame)")
             let interrupted = window.frame.height
-            delegate.updateSettingsContentHeight(340)
+            delegate.settingsWindow.updateContentHeight(340)
             try await Task.sleep(for: .milliseconds(20))
             #expect(abs(window.frame.height - interrupted) < 100, "Retarget from the current visible height")
             try await Task.sleep(for: .milliseconds(400))
@@ -101,11 +142,11 @@ extension IntegrationTests {
             #expect(abs(window.frame.maxY - top) < 1, "Keep the titlebar stationary")
 
             store.reduceMotion = true
-            delegate.updateSettingsContentHeight(10_000)
+            delegate.settingsWindow.updateContentHeight(10_000)
             try await Task.sleep(for: .milliseconds(50))
             #expect(window.frame.minY >= screen.minY - 1 && window.frame.maxY <= screen.maxY + 1,
                     "Long content must fit the available screen")
-            delegate.updateSettingsContentHeight(280)
+            delegate.settingsWindow.updateContentHeight(280)
             try await Task.sleep(for: .milliseconds(50))
             #expect(abs(window.frame.height - (280 + chrome)) < 1, "Reduced Motion resizes immediately")
         }

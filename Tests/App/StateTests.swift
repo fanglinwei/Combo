@@ -3,6 +3,74 @@ import Foundation
 
 struct StateTests {
     @Test
+    func testBatteryEstimatesRespectSourceAndLimit() {
+        func text(_ minutes: Int?, charging: Bool = false, limit: ChargeLimit = .none, compact: Bool = false) -> String {
+            batteryChargeText(onAC: charging, charging: charging, charged: false, limitBlocked: false, limit: limit, minutes: minutes, compact: compact)
+        }
+        #expect(text(272, compact: true) == "剩 4小时32分")
+        #expect(text(60, compact: true) == "剩 1小时")
+        #expect(text(28, charging: true, compact: true) == "约 28分充满")
+        #expect(text(28, charging: true, limit: .value(80), compact: true) == "充电中")
+        #expect(text(nil, compact: true).isEmpty)
+        #expect(text(272) == "预计可用 4 小时 32 分钟")
+        #expect(text(60) == "预计可用 1 小时")
+        #expect(text(1) == "预计可用 1 分钟")
+        #expect(text(28, charging: true) == "预计 28 分钟后充满")
+        #expect(text(147, charging: true, limit: .value(100), compact: true) == "约 2小时27分充满")
+        for limit in [ChargeLimit.unknown, .loading, .value(80), .conflicting] {
+            #expect(text(28, charging: true, limit: limit) == "正在充电")
+        }
+        for minutes in [nil, -1, 0] as [Int?] {
+            #expect(text(minutes) == "正在使用电池")
+            #expect(text(minutes, charging: true) == "正在充电")
+        }
+        #expect(batteryChargeText(onAC: true, charging: false, charged: false, limitBlocked: true,
+                                  limit: .value(80), minutes: 272) == "已充电至 80% 上限")
+    }
+
+    @Test
+    func testChargingRateAndTargetChanges() {
+        var rate = ChargingRate()
+        func estimate(_ target: Int = 80, now: TimeInterval = 60) -> ChargingRate.Estimate? {
+            rate.estimate(level: 0.72, limit: .value(target), now: now)
+        }
+        rate.record(milliamps: 700, capacity: 4006, at: 0)
+        rate.record(milliamps: 700, capacity: 4006, at: 0)
+        #expect(estimate() == .measuring)
+        rate.record(milliamps: 738, capacity: 4006, at: 60)
+        #expect(estimate() == .minutes(27))
+        #expect(estimate(90) == .minutes(60))
+        #expect(estimate(72) == nil && estimate(70) == nil)
+        #expect(estimate(100) == nil && estimate(now: 241) == nil)
+        #expect(rate.estimate(level: 0.72, limit: .conflicting, now: 60) == nil)
+        rate.record(milliamps: 150, capacity: 4006, at: 120)
+        #expect(estimate(now: 120) == nil)
+        rate.record(milliamps: 700, capacity: 4006, at: 310)
+        #expect(estimate(now: 310) == .measuring)
+        rate.record(milliamps: -300, capacity: 4006, at: 320)
+        #expect(estimate(now: 320) == nil)
+        rate.record(milliamps: 700, capacity: 0, at: 350)
+        #expect(estimate(now: 350) == nil)
+    }
+
+    @Test
+    func testChargeLimitTextNeverReusesSystemFullTime() {
+        func text(_ estimate: ChargingRate.Estimate?, limit: ChargeLimit = .value(80), compact: Bool = false) -> String {
+            batteryChargeText(onAC: true, charging: true, charged: false, limitBlocked: false,
+                              limit: limit, minutes: 147, estimate: estimate, compact: compact)
+        }
+        #expect(text(.measuring) == "正在估算充电时间")
+        #expect(text(.measuring, compact: true) == "充电中")
+        #expect(text(.minutes(27)) == "预计 27 分钟后充至 80%")
+        #expect(text(.minutes(27), compact: true) == "约 27分至80%")
+        #expect(text(.minutes(27), limit: .none) == "预计 2 小时 27 分钟后充满")
+        #expect(text(.minutes(27), limit: .unknown) == "正在充电")
+        #expect(text(.minutes(27), limit: .loading) == "正在充电")
+        #expect(batteryChargeText(onAC: true, charging: false, charged: false, limitBlocked: true,
+                                  limit: .value(80), estimate: .minutes(27), compact: true) == "已达上限")
+    }
+
+    @Test
     func testAudioOutputChangesIgnoreInitialAndRepeatedReads() {
         var change = AudioOutputChange()
         let reads: [(UInt32, Bool)] = [(11, false), (11, false), (22, true), (22, false), (33, true), (11, true)]

@@ -20,19 +20,19 @@ enum AudioVolume {
             return AudioObjectHasProperty(device, &value)
         }.map(address)
     }
-    static func read(_ device: AudioDeviceID) -> (value: Double?, writable: Bool) {
+    static func read(_ device: AudioDeviceID) -> (value: Double?, writable: Bool, deviceControlled: Bool) {
         let properties = addresses(device)
-        guard !properties.isEmpty else { return (nil, false) }
+        guard !properties.isEmpty else { return (nil, false, true) }
         var values: [Double] = [], writable = true
         for var property in properties {
             var value: Float32 = 0, size = UInt32(MemoryLayout<Float32>.size)
             guard AudioObjectGetPropertyData(device, &property, 0, nil, &size, &value) == noErr,
-                  value.isFinite, (0...1).contains(value) else { return (nil, false) }
+                  value.isFinite, (0...1).contains(value) else { return (nil, false, false) }
             values.append(Double(value))
             var settable = DarwinBoolean(false)
             if AudioObjectIsPropertySettable(device, &property, &settable) != noErr || !settable.boolValue { writable = false }
         }
-        return (values.max(), writable)
+        return (values.max(), writable, !writable)
     }
     static func set(_ value: Double, device: AudioDeviceID) -> Bool {
         guard value.isFinite, (0...1).contains(value), read(device).writable else { return false }

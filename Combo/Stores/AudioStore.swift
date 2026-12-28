@@ -17,6 +17,18 @@ struct OutputChoice: Identifiable {
     @Published private(set) var iconFamily: AudioIconFamily?
     var outputIsAirPods: Bool { deviceKind.isAirPods }
     @Published var outputDevices: [OutputChoice] = []
+    private(set) var deviceControlsVolume = false
+    var currentBattery: AudioBatteryDevice? {
+        guard deviceKind.isBluetooth, bluetoothPermission.authorization == .allowedAlways,
+              let battery = airpods.batteryDevice, battery.target == deviceTarget,
+              !airpods.batteryIsStale(at: ProcessInfo.processInfo.systemUptime) else { return nil }
+        return battery
+    }
+
+    var waitingForBattery: Bool {
+        deviceTarget != nil && airpods.snapshot == nil && !airpods.unavailable
+    }
+
     @Published var canVolume = false
     @Published var canMute = false
     @Published var message: LocalizedText = "" { didSet { onMessage?(message) } }
@@ -109,6 +121,7 @@ struct OutputChoice: Identifiable {
         var a = AudioObjectPropertyAddress(mSelector: kAudioHardwarePropertyDefaultOutputDevice, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         var size = UInt32(MemoryLayout.size(ofValue: id))
         guard AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &a, 0, nil, &size, &id) == noErr, id != 0 else {
+            deviceControlsVolume = false
             volume = nil; muted = false; output = "输出设备不可用"; canVolume = false; canMute = false
             deviceKind = .other
             iconFamily = nil
@@ -141,6 +154,7 @@ struct OutputChoice: Identifiable {
         setBluetoothReadingActive(bluetoothReadingActive)
         let reading = AudioVolume.read(id)
         volume = reading.value
+        deviceControlsVolume = reading.deviceControlled
         canVolume = reading.writable
         var settable = DarwinBoolean(false)
         var mute: UInt32 = 0
@@ -187,11 +201,13 @@ struct OutputChoice: Identifiable {
               case .bluetooth = deviceKind, let target = deviceTarget else {
             guard bluetoothTarget != nil || bluetoothRefresh != nil || airpods.batteryDevice != nil else { return }
             bluetoothRefresh?.cancel(); bluetoothRefresh = nil; bluetoothTarget = nil; bluetoothDevice = nil
-            airpods.cancel(preservingBattery: active && bluetoothPermission.authorization == .allowedAlways && !deviceKind.isBluetooth)
+            let keepForPanel = active && bluetoothPermission.authorization == .allowedAlways && !deviceKind.isBluetooth
+            airpods.cancel(preservingBattery: keepForPanel || (!active && currentBattery != nil))
             return
         }
         guard bluetoothTarget != target || bluetoothDevice != device else { return }
-        bluetoothRefresh?.cancel(); airpods.cancel()
+        bluetoothRefresh?.cancel()
+        airpods.cancel(preservingBattery: currentBattery != nil)
         bluetoothTarget = target
         bluetoothDevice = device
         let id = device

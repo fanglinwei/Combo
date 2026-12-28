@@ -3,6 +3,11 @@ import AppKit
 import CoreText
 
 enum IconRenderer {
+    static func playbackBarHeight(_ index: Int, phase: Double) -> Double {
+        let offsets = [0.0, 0.35, 0.65, 0.15]
+        return 7 + 5.5 * (1 + sin(2 * .pi * (phase + offsets[index])))
+    }
+
     @MainActor static func image(_ s: Snapshot, animate: Bool, size: CGFloat, phase: Double = 0, dark: Bool = true,
                                  transition: IconTransition.Frame? = nil, bottomProgress: Double? = nil) -> NSImage {
         // Draw at the destination's pixel density instead of rescaling a lockFocus bitmap.
@@ -149,13 +154,12 @@ enum IconRenderer {
             symbol(.sound(.muted), in: rect(36, 70, 28, 17))
         } else if bottom == .volume && s.volume == nil { fillRound(43,79,14,3,1.5,track) }
         else {
-            let offsets = [0.0, 0.35, 0.65, 0.15]
             let progress = bottomProgress ?? (bottom == .playing ? 1 : 0)
             let radius = s.adjusting ? 4.1 : 3.4
             for (i, coordinate) in [(31.0,77.0),(43.0,82.0),(57.0,82.0),(69.0,77.0)].enumerated() {
                 let (x,y) = coordinate
                 let p = s.reducedMotion ? 0.3 : phase
-                let barHeight = 7 + 5.5*(1+sin(2 * .pi * (p+offsets[i])))
+                let barHeight = playbackBarHeight(i, phase: p)
                 let height = 2 * radius + (barHeight - 2 * radius) * progress
                 let dotColor = i < (volumeDots(s.volume) ?? 0) ? fg : track
                 let color = dotColor.blended(withFraction: progress, of: fg) ?? fg

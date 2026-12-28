@@ -33,7 +33,7 @@ private struct ComboSettingsView: View {
     private var palette: ComboPalette { .settings(isDark: colorScheme == .dark) }
 
     var body: some View {
-        appDelegate.settingsView()
+        appDelegate.settingsWindow.settingsView()
             .preferredColorScheme(appearanceMode.colorScheme)
             .frame(minWidth: SettingsLayout.width, minHeight: SettingsLayout.minHeight - titlebarHeight)
             .toolbarBackground(reduceTransparency ? palette.canvasTop : palette.settingsToolbar, for: .windowToolbar)
@@ -42,7 +42,6 @@ private struct ComboSettingsView: View {
                 // Apply content constraints before setting the native window's final frame.
                 DispatchQueue.main.async {
                     appDelegate.configureSettingsWindow(window)
-                    appDelegate.updateSettingsLayout()
                 }
             })
             .onChange(of: appearanceMode) { _, _ in appDelegate.updateWindowAppearance() }

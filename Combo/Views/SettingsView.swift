@@ -224,6 +224,7 @@ struct SettingsView: View {
                 }.frame(minHeight: 60)
             }
             if !loginFeedback.isEmpty { note(loginFeedback.string) }
+            ShortcutSettings(shortcuts: store.shortcuts)
             VStack(alignment: .leading, spacing: 12) {
                 groupHeader(L("系统连接"))
                 HStack(spacing: 12) {
@@ -315,7 +316,7 @@ struct SettingsView: View {
                 Image(nsImage: brandImage).resizable().frame(width: 52, height: 52).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Combo").font(.system(size: 22, weight: .semibold))
-                    note("\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.3.4") · macOS 26+")
+                    note("\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0") · macOS 26+")
                 }
             }
             updateSettings
@@ -387,6 +388,45 @@ struct SettingsHelpDisclosureStyle: DisclosureGroupStyle {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 35).padding(.bottom, 16)
             }
+        }
+    }
+}
+
+struct ShortcutSettings: View {
+    @ObservedObject var shortcuts: GlobalShortcuts
+    @Environment(\.comboPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(L("快捷键")).fontWeight(.semibold)
+            ForEach(PanelShortcut.allCases, id: \.self) { action in
+                HStack(spacing: 10) {
+                    Text(action.title)
+                    Spacer()
+                    if shortcuts.inactive.contains(action) {
+                        Text(L("未生效")).foregroundStyle(palette.warning)
+                    }
+                    let recording = shortcuts.recording == action
+                    let label = recording ? L("请按组合键…") : shortcuts.bindings[action]?.display ?? L("录入快捷键")
+                    Button(label) { shortcuts.record(action) }
+                        .accessibilityLabel(action.title + " · " + label)
+                    if shortcuts.bindings[action] != nil {
+                        Button { shortcuts.clear(action) } label: { Image(systemName: "xmark.circle.fill") }
+                            .buttonStyle(.plain).foregroundStyle(palette.mutedText)
+                            .help(L("清除快捷键")).accessibilityLabel(L("清除快捷键") + " · " + action.title)
+                    }
+                }.frame(minHeight: 28)
+            }
+            if let issue = shortcuts.issue {
+                Text(issue.string).foregroundStyle(palette.warning).font(.caption)
+            } else {
+                Text(L("使用 ⌘、⌥ 或 ⌃ 组合键，按 Esc 取消。如与其他应用冲突，请更换组合。"))
+                    .foregroundStyle(palette.mutedText).font(.caption).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onDisappear { shortcuts.cancelRecording() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            shortcuts.cancelRecording()
         }
     }
 }

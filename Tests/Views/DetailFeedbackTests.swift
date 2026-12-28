@@ -12,6 +12,36 @@ private final class LocationProbe: CLLocationManager {
 
 extension IntegrationTests {
     struct DetailFeedbackTests {
+        @Test @MainActor
+        func testAddressCopyContext() {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            func section(_ route: String, ip: String = "192.0.2.1") -> WiFiSection {
+                WiFiSection(wifi: store.wifi, hotspots: store.hotspots, route: route,
+                            addresses: [.init(version: "IPv4", interface: "en0", value: ip)],
+                            copyAddress: { _ in true }, active: true, systemMessage: "",
+                            openSettings: {}, openLocationSettings: {})
+            }
+            store.wifi.currentSSID = "Home"
+            let wifi = section("Wi-Fi").copyContext
+            let split = section("多条网络路径").copyContext
+            let wired = section("有线网络").copyContext
+            #expect(wifi != section("Wi-Fi", ip: "192.0.2.2").copyContext)
+            #expect(wifi != split)
+            store.wifi.currentRSSI = -62
+            #expect(wifi == section("Wi-Fi").copyContext)
+            store.wifi.currentSSID = "Office"
+            #expect(wifi != section("Wi-Fi").copyContext)
+            #expect(split != section("多条网络路径").copyContext)
+            #expect(wired == section("有线网络").copyContext)
+            store.wifi.currentSSID = nil
+            #expect(wifi != section("Wi-Fi").copyContext)
+            let hidden = section("Wi-Fi").copyContext
+            store.wifi.associationRevision += 1
+            #expect(hidden != section("Wi-Fi").copyContext)
+            #expect(wired == section("有线网络").copyContext)
+        }
+
         @Test
         @MainActor
         func testWiFiFailureRecoveryAndBusyFeedback() async throws {
@@ -41,6 +71,14 @@ extension IntegrationTests {
                 let wifi = WiFiControl(location: location, observesLocationAuthorization: false)
                 var settings = 0
                 wifi.powerOn = true
+                wifi.currentSSID = "Studio"
+                #expect(wifi.hoverTitle(route: "Wi-Fi") == (status == .authorizedAlways ? "Studio" : "Wi-Fi"))
+                #expect(wifi.hoverTitle(route: "有线网络") == L("有线网络"))
+                #expect(wifi.hoverTitle(route: "多条网络路径") == L("多条网络路径"))
+                #expect(wifi.hoverTitle(route: "无可用路径") == L("未连接网络"))
+                wifi.currentSSID = "  "
+                #expect(wifi.hoverTitle(route: "Wi-Fi") == "Wi-Fi")
+                #expect(location.requests == 0)
                 // An in-flight scan cannot hide a newly revoked permission.
                 wifi.busy = status == .denied
                 let feedback = WiFiSection.feedback(wifi: wifi, systemMessage: "System error", openLocationSettings: { settings += 1 })

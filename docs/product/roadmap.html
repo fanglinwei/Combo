@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combo 版本规划与产品需求</title>
+<style>
+:root{--ink:#172238;--muted:#53657e;--blue:#135fcb;--rule:#e1e7ee;--soft:#f4f7fb;--side:245px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);font-size:15px;line-height:1.7}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure{margin:0}
+a,button{color:inherit;text-decoration:none}
+button,summary{cursor:pointer}
+button{border:0;background:none;font:inherit;padding:6px 9px}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #377af0;outline-offset:2px}
+.ico{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+aside{position:fixed;inset:0 auto 0 0;width:var(--side);display:flex;flex-direction:column;padding:21px 18px 30px;background:var(--soft);border-right:1px solid var(--rule);overflow:auto}
+.brand,nav a,button,h2,.line,.row,header,.tools,.bar,footer,summary{display:flex;align-items:center}
+.brand{font-size:25px;font-weight:700;letter-spacing:-.75px;gap:7px;margin:0 6px 36px}
+nav a{padding:10px 14px;gap:12px;font-weight:500;font-size:14px;color:#364963;margin-bottom:4px;border-radius:9px}
+nav a span{font-size:13px;font-weight:600;min-width:30px;font-variant-numeric:tabular-nums;color:var(--muted)}
+nav a:hover,button:hover{background:#e9eff7}
+nav a[aria-current],nav a[aria-current] span{color:var(--blue);background:#deebff;font-weight:600}
+nav h3{color:#63758d;margin:29px 14px 9px;font-size:12px;font-weight:500}
+.base{font-size:12px;line-height:1.9;color:var(--muted);margin:auto 14px 0;padding-top:32px}
+main{margin-left:var(--side);padding:0 clamp(26px,4.7vw,88px)}
+main>*{max-width:1060px;margin-inline:auto}
+header,footer,.line{justify-content:space-between}
+header{height:84px;font-size:14px;color:var(--muted);background:white;position:sticky;top:0;z-index:2}
+header b{color:var(--ink)}
+header div>span{color:#aeb9cd;margin:0 8px}
+.tools{gap:10px}
+button{gap:7px;border-radius:8px;font-size:13px;color:#3a4b64}
+button .ico{width:16px;height:16px}
+button:last-child{border:1px solid #d6dfe9;padding-inline:13px}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:23px;background:linear-gradient(112deg,#102881,#104cce 50%,#44affc);color:white;min-height:244px;display:flex;align-items:center;justify-content:space-between;padding:30px 5%}
+.waves{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.story small{font-size:13px;font-weight:500;color:#d9e8ff}
+h1{font-size:clamp(31px,3.2vw,48px);line-height:1.25;letter-spacing:-.04em;margin:10px 0 16px;font-weight:650}
+.story p{font-size:15px;line-height:1.85;color:#f4f9ff}
+figure{align-self:flex-start;margin-top:-30px;width:282px;flex:none;text-align:center}
+.bar{justify-content:center;gap:18px;background:linear-gradient(90deg,transparent,#103e9880 14%,#103e9850 85%,transparent);height:34px;font-size:13px}
+.bar .ico{width:16px;height:16px;stroke-width:2.6}
+.tip{margin:13px auto 8px;position:relative;border:1px solid #ffffffb0;color:#0c244c;font-size:13px;background:linear-gradient(120deg,#fff,#deedffed);border-radius:15px;padding:12px 17px;box-shadow:0 12px 32px #0d287839}
+.tip:before{content:"";position:absolute;top:-6px;left:60px;width:12px;height:12px;background:#fbfdff;transform:rotate(45deg);border-radius:2px}
+.tip div{display:flex;justify-content:space-between;line-height:2.12}
+.tip b{color:#445673;font-weight:500}
+.tip span{font-weight:550}
+figcaption{display:inline-block;font-size:12px;background:#16388aab;border-radius:8px;padding:1px 9px}
+h2{font-size:25px;letter-spacing:-.45px;gap:13px;line-height:1.4}
+.line{margin:34px 0 17px}
+.line>span,.legend,footer{font-size:13px;color:var(--muted)}
+.rows{border-top:1px solid var(--rule)}
+.row{display:grid;grid-template-columns:38px 54px minmax(160px,1fr) 2fr 20px;gap:16px;min-height:71px;border-bottom:1px solid var(--rule);padding:10px 8px}
+.row:hover,summary:hover{background:#f5f9ff}
+.row:hover strong,footer a{color:var(--blue)}
+.row>span:not(.chip),.row>.ico{color:var(--muted);font-size:14px}
+.row>b{font-variant-numeric:tabular-nums;font-size:16px}
+.row strong,summary strong{font-size:16px;font-weight:600}
+.row>.ico{width:16px}
+.chip{width:37px;height:37px;border-radius:11px;display:inline-grid;place-items:center;color:#1560ce;background:#e7f1ff;flex:none}
+.chip .ico{width:22px;height:22px}
+.audio{background:#f1eaff;color:#7842cb}
+.power{background:#ddf7ed;color:#0b865d}
+.wifi{background:#dcf5fc;color:#02769b}
+.labs{background:#ffefd9;color:#a65806}
+.legend{margin:15px 0}
+.legend b{color:#33475e}
+section,details{scroll-margin-top:89px}
+section+section{margin-top:60px}
+.goal{color:var(--muted);margin:12px 0 24px;max-width:52em}
+details{border-bottom:1px solid var(--rule)}
+details:first-of-type{border-top:1px solid var(--rule)}
+summary{list-style:none;gap:15px;min-height:66px;padding:12px 8px}
+summary::-webkit-details-marker{display:none}
+.code{font-size:13px;min-width:72px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag{margin-left:auto;border-radius:6px;font-size:12px;font-weight:550;padding:2px 9px;white-space:nowrap}
+.must{color:#104caa;background:#e6efff}
+.plus{color:#166345;background:#e4f6ee}
+.check{color:#894505;background:#fff1d9}
+.research{color:#6940b2;background:#f1eaff}
+summary .ico{width:16px;color:var(--muted)}
+details[open] summary .ico{transform:rotate(90deg)}
+.spec{padding:0 5% 26px 95px;max-width:920px}
+.why{color:var(--blue);font-weight:500}
+h3{font-size:15px;margin:18px 0 4px}
+.spec p:not(.why),li{color:#3c5069;overflow-wrap:anywhere}
+ul,ol{padding-left:1.5em;margin:3px 0 0}
+li{padding-left:3px;margin-bottom:4px}
+li::marker{color:var(--blue);font-weight:500}
+.gate{padding:15px 18px;margin-top:20px;background:var(--soft);border-radius:10px;font-size:14px;color:#3d526d}
+.gate b{color:var(--ink);margin-right:12px}
+#acceptance h3{font-size:18px;margin:26px 0 9px}
+#acceptance li{margin-bottom:10px}
+code{font: .9em ui-monospace,monospace}
+footer{margin-top:60px;padding:20px 0 40px;border-top:1px solid var(--rule)}
+@media(max-width:1100px){
+:root{--side:209px}aside{padding-inline:10px}main{padding:0 26px}.hero{padding-inline:4%}.story p{font-size:14px}.row{gap:11px;grid-template-columns:38px 44px 155px auto 17px}.spec{padding-left:32px}}
+@media(max-width:960px){
+aside{position:static;width:auto;padding:12px 20px;flex-direction:row;align-items:center;gap:18px;border:none}
+.brand{margin:0;font-size:20px}.brand svg{width:35px;height:35px}nav{display:flex;gap:2px}nav h3,.base{display:none}nav a{font-size:0;gap:0;margin:0;padding:8px 10px}nav a span{min-width:auto}main{margin:0}header{height:62px}section,details{scroll-margin-top:67px}}
+@media(max-width:735px){
+main{padding-inline:16px}aside{padding:9px 12px;justify-content:space-between;gap:5px}.brand{gap:4px;font-size:18px}nav a{padding:7px 8px}nav a:first-child{display:none}
+.hero{display:block;padding:24px 20px 18px;border-radius:18px}.waves{top:95px;height:calc(100% - 95px)}.story p{font-size:14px;text-wrap:pretty}.hero h1{font-size:30px;margin:6px 0 11px}figure{margin:20px auto 0;max-width:100%}.bar{border-radius:10px}.tip{margin-top:10px}
+.line{margin:26px 0 12px}h2{font-size:21px;gap:9px}.line>span{font-size:12px}
+.row{grid-template-columns:37px 41px 1fr 16px;gap:2px 9px;padding-inline:0}.row .chip,.row>.ico{grid-row:1/3}.row>.ico{grid-column:4}.row>span:not(.chip){grid-column:2/4;font-size:13px}
+.row strong,.row b,summary strong{font-size:15px}.tools{gap:1px}header{font-size:13px}header b,header div>span{display:none}button:last-child{padding-inline:9px}
+section+section{margin-top:38px}.goal{margin-bottom:16px}.code{min-width:auto;font-size:12px;grid-column:1}.spec{padding:0 0 20px}summary{display:grid;grid-template-columns:1fr auto 16px;gap:3px 9px;padding-inline:0}summary strong{grid-row:2;grid-column:1/3}summary .ico{grid-column:3;grid-row:1/3}.tag{padding:1px 6px}body{font-size:14px}}
+@media(max-width:390px){.brand{font-size:0;gap:0}.tip{font-size:12px;padding:9px 11px}.hero h1{font-size:26px}nav a{padding-inline:7px}}
+@page{size:A4;margin:15mm 16mm}
+@media print{
+:root{font-size:10pt;color:black;line-height:1.45}
+aside,header,footer,figure,.waves,.row>.ico,summary .ico{display:none}
+main{margin:0;padding:0}
+.hero{display:block;background:none;color:inherit;padding:0;min-height:0}
+.story small,.story p{color:inherit}
+.row{display:grid;grid-template-columns:38px 42px 145px auto;min-height:55px}
+section+section{break-before:page;margin-top:0}
+.spec{padding:0 0 9px}
+h2{font-size:17pt}h3{font-size:10pt;margin-top:7px}
+summary{display:flex;min-height:0;padding:9px 0;gap:12px}
+summary strong{font-size:11pt}
+details{break-inside:avoid}
+#panel details:nth-of-type(3),#audio details:nth-of-type(3){break-before:page}
+#panel .spec,#audio .spec,#labs .spec{font-size:11pt;line-height:1.6;padding-bottom:17px}
+#power .spec,#wifi .spec{font-size:9.5pt;line-height:1.38}
+#power summary,#wifi summary{padding-block:6px}
+details::details-content{display:block;content-visibility:visible}
+.goal,.gate{font-size:10pt;margin:7px 0}
+.gate{padding:7px 0}li{margin:0}
+h2,h3,.goal{break-after:avoid}
+}
+
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><symbol id="i-home" viewBox="0 0 24 24"><path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/></symbol><symbol id="i-panel" viewBox="0 0 24 24"><path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2z M2 9h20 M6 6.5h.1 M9 6.5h.1 M6 13h8 M6 16h5"/></symbol><symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-10v6"/></symbol><symbol id="i-power" viewBox="0 0 24 24"><path d="M4 6h13q2 0 2 2v8q0 2-2 2H4q-2 0-2-2V8q0-2 2-2z M22 10v4 M6 10v4m4-4v4m4-4v4"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8Q12 0 22 8 M5.5 12Q12 6.5 18.5 12 M9 16q3-2.5 6 0 M12 20h.01"/></symbol><symbol id="i-labs" viewBox="0 0 24 24"><path d="M9 3h6 M10 3v6L4 19q-.7 2 2 2h12q2.7 0 2-2L14 9V3 M8 14h8"/></symbol><symbol id="i-ok" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9q3 0 5 1.5 M8 12l4 4 9-10"/></symbol><symbol id="i-print" viewBox="0 0 24 24"><path d="M6 8V3h12v5 M6 17H2V9h20v8h-4 M6 14h12v7H6z M18 11.5h.1"/></symbol><symbol id="i-expand" viewBox="0 0 24 24"><path d="M6 8l6-5 6 5 M6 16l6 5 6-5"/></symbol><symbol id="i-go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="M16 16l5 5 M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0"/></symbol><symbol id="i-buttons" viewBox="0 0 24 24"><path d="M6 3h12a4 4 0 1 1 0 8H6a4 4 0 1 1 0-8 M6 14h12a4 4 0 1 1 0 8H6a4 4 0 1 1 0-8 M7 7h.1 M17 18h.1"/></symbol></svg>
+<aside>
+<a class="brand" href="#overview"><svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Combo · Liquid Glass</title>
+  <desc id="desc">清透蓝色圆角底座上，统一白色玻璃标志融合电量弧、Wi-Fi 和沿圆弧排列的音乐柱体。</desc>
+  <metadata>Original Combo SVG artwork, 2026-11-06. Minimal blue and white glass direction. Selected variant D with a simple circular outer arc, stroke width 6; no extended Bezier tails. Music placement and capsule construction follow IconRenderer; heights 16, 23, 19.5, 15.5 preserve D rhythm; music width 5.4 and radius 2.7 follow variant C. No stock or generated imagery.</metadata>
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2=".75" y2="1">
+      <stop stop-color="#55baff"/><stop offset="1" stop-color="#4279ed"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2=".3" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#dfedff"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity=".12"/>
+    </linearGradient>
+    <filter id="tile-shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#294f8e" flood-opacity=".18"/></filter>
+    <filter id="mark-shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy=".65" stdDeviation=".6" flood-color="#1752ac" flood-opacity=".2"/></filter>
+    <g id="music">
+      <rect x="28.3000" y="64.4000" width="5.4" height="16.0000" rx="2.7"/>
+      <rect x="40.3000" y="62.4000" width="5.4" height="23.0000" rx="2.7"/>
+      <rect x="54.3000" y="65.9000" width="5.4" height="19.5000" rx="2.7"/>
+      <rect x="66.3000" y="64.9000" width="5.4" height="15.5000" rx="2.7"/>
+    </g>
+    <g id="mark">
+      <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.6 65 A34 34 0 1 1 79.4 65"/>
+        <g stroke-width="5.8">
+          <path d="M36 44 Q50 31 64 44"/>
+          <path d="M42 51 Q50 43.5 58 51"/>
+        </g>
+      </g>
+      <circle cx="50" cy="57.5" r="2.9" stroke="none"/>
+      <use href="#music" stroke="none"/>
+    </g>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="184" fill="url(#base)" filter="url(#tile-shadow)"/>
+  <rect x="102" y="102" width="820" height="820" rx="182" fill="none" stroke="url(#rim)" stroke-width="3"/>
+  <g transform="translate(100 112) scale(8.24)"><use href="#mark" fill="url(#glass)" stroke="url(#glass)" filter="url(#mark-shadow)"/></g>
+</svg>
+Combo</a>
+<nav aria-label="需求目录">
+<a href="#overview" aria-current="location"><svg class="ico" aria-hidden="true"><use href="#i-home"/></svg>规划总览</a>
+<h3>版本需求</h3>
+<a href="#panel"><span>1.4</span>菜单栏与总览</a>
+<a href="#audio"><span>1.5</span>声音与麦克风</a>
+<a href="#power"><span>1.6</span>外设电量与提醒</a>
+<a href="#wifi"><span>1.7</span>网络详情与诊断</a>
+<a href="#labs"><span>预研</span>跨设备与场景</a>
+
+<h3>交付说明</h3>
+<a href="#acceptance"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg>验收与范围</a>
+</nav>
+<div class="base">当前基线 <b>1.3.4</b><br>macOS 26 · Apple Silicon</div>
+</aside>
+<main>
+<header><div><b>Combo</b><span> / </span>产品需求文档</div>
+<div class="tools"><button id="expand"><svg class="ico" aria-hidden="true"><use href="#i-expand"/></svg><span>展开全部</span></button><button onclick="window.print()"><svg class="ico" aria-hidden="true"><use href="#i-print"/></svg>打印</button></div></header>
+<section id="overview">
+<div class="hero">
+<svg class="waves" viewBox="0 0 1040 260" preserveAspectRatio="none" aria-hidden="true">
+<defs>
+<linearGradient id="wave" x1=".3" y1="0" x2=".9" y2="1"><stop stop-color="#3558f4"/><stop offset="1" stop-color="#67eaff"/></linearGradient>
+<linearGradient id="low" x1=".6" y1="0" x2=".55" y2="1"><stop stop-color="#132b9e"/><stop offset="1" stop-color="#5d91ff"/></linearGradient>
+</defs>
+<path d="M0 249C312 270 493 205 652 53S882 8 1040 61V260H0" fill="url(#wave)" opacity=".48"/>
+<path d="M139 262C551 220 557 154 805 6S985 19 1040 78V260H139" fill="url(#wave)" stroke="#9cdcff" stroke-opacity=".48"/>
+<path d="M327 263C600 220 744 110 1040 29V261Z" fill="url(#low)"/>
+<path d="M402 262C737 235 838 148 1040 76V261Z" fill="url(#wave)"/>
+<path d="M569 263Q890 254 1040 161V261Z" fill="url(#low)" opacity=".75"/>
+</svg>
+<div class="story"><small>产品提案　/　基于 1.3.4</small>
+<h1>Combo 版本规划</h1><p>让一个菜单栏图标回答三个问题。<br>还够用多久？正在用哪个网络？声音从哪里出来？</p></div>
+<figure aria-label="1.4 悬停摘要示例，数据为示意">
+<div class="bar"><svg width="24" height="24" viewBox="8 8 84 84" fill="white" stroke="white" aria-hidden="true"><use href="#mark"/></svg> <svg class="ico" aria-hidden="true"><use href="#i-search"/></svg> <svg class="ico" aria-hidden="true"><use href="#i-buttons"/></svg> <b>周一　9:41</b></div>
+<div class="tip"><div><b>电池</b><span>76%　预计可用 4 小时 32 分钟</span></div><div><b>网络</b><span>有线网络</span></div><div><b>输出</b><span>AirPods Pro　38%</span></div><div><b>耳机</b><span>左 82%　右 80%　盒 65%</span></div></div>
+<figcaption>1.4 悬停摘要示例</figcaption></figure>
+</div>
+<div class="line"><h2>版本路线</h2><span>4 个版本，2 项预研</span></div>
+<div class="rows"><a class="row" href="#panel"><span class="chip panel"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></span><b>1.4</b><strong>菜单栏与总览</strong><span>悬停摘要、电量估算、网络与快捷键</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></a>
+<a class="row" href="#audio"><span class="chip audio"><svg class="ico" aria-hidden="true"><use href="#i-audio"/></svg></span><b>1.5</b><strong>声音与麦克风</strong><span>输入选择、快速切换、静音与断连保护</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></a>
+<a class="row" href="#power"><span class="chip power"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg></span><b>1.6</b><strong>外设电量与提醒</strong><span>键鼠电量、低电量提醒、台式机外圈</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></a>
+<a class="row" href="#wifi"><span class="chip wifi"><svg class="ico" aria-hidden="true"><use href="#i-wifi"/></svg></span><b>1.7</b><strong>网络详情与诊断</strong><span>实时流量、连接信息、按需联网检查</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></a>
+<a class="row" href="#labs"><span class="chip labs"><svg class="ico" aria-hidden="true"><use href="#i-labs"/></svg></span><b>预研</b><strong>跨设备与场景</strong><span>iPhone 电量、手动场景预设</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></a>
+</div>
+<p class="legend"><b>必做</b>决定版本能否交付。<b>增强</b>可单独延期。<b>验证后</b>表示该项必须先通过技术验证。版本号表示建议顺序。</p>
+</section>
+<section id="panel"><h2><span class="chip panel"><svg class="ico" aria-hidden="true"><use href="#i-panel"/></svg></span><span>1.4</span>菜单栏与总览</h2><p class="goal">出门前把指针放到图标上，就能判断电量是否够用。接上扩展坞后，能看清 Mac 正在使用哪个网络。</p>
+<details id="BAR-01" open>
+<summary><span class="code">BAR-01</span><strong>悬停查看完整状态</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">在菜单栏上确认当前输出和剩余电量，无需打开面板。</p>
+<h3>入口与行为</h3><p>收起面板，将指针停在 Combo 菜单栏图标上约半秒，摘要在图标下方显示。移开或点击即收起。播放时首行显示音柱、歌手和曲名，超宽文字横向滚动。下方依次显示电量与简短状态、当前网络、默认输出与音量、可用的耳机电量。Wi-Fi 名称需要已有定位权限。</p>
+<h3>实现与边界</h3><p>悬停提示与读屏标签共用 Store.menuBarSummary。已授权蓝牙时，悬停期间刷新当前耳机电量。悬停不申请权限、不扫描附近设备、不启动播放器。无电池时去掉整行，未知音量用“—”，设备自行调节时明确说明。读屏仅在语义变化时更新。</p>
+<h3>验收用例</h3><ol><li>定位已授权时连接 Studio 并播放音乐，首行显示歌手和曲名，网络行显示 Studio。暂停后首行收起，撤销定位后网络行显示 Wi-Fi。</li><li>切换到 AirPods 后等 3 秒，仍显示 AirPods 名称和当前音量，悬停超过 15 秒时保持耳机行并更新读数，不显示过期电量。</li><li>无电池 Mac 上不出现电池行。减少动态效果时音柱静止，长文本换行。</li></ol>
+</div></details>
+<details id="BAT-01">
+<summary><span class="code">BAT-01</span><strong>显示剩余使用和充电时间</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">决定是否带充电器出门，或查看还要充多久。</p>
+<h3>入口与行为</h3><p>总览电量下方、悬停摘要和电池详情使用同一份估算，悬停采用简写。放电时显示“预计可用 4 小时 32 分钟”，充电时显示“预计 28 分钟后充满”。设置手动上限时，速率稳定后显示“预计 27 分钟后充至 80%”。</p>
+<h3>实现与边界</h3><p>BatteryStore 随电源事件更新 IOKit 估算，统一换算为分钟。普通充电优先使用系统充满时间。手动上限低于 100% 时，使用近期净充电电流和满充容量估算到达上限的时间。刚接电时显示估算中，数据缺失、速度不稳或暂停时保留状态文案。切换电源或唤醒后清空旧估算。</p>
+<h3>验收用例</h3><ol><li>注入放电 272 分钟，三处均显示 4 小时 32 分钟。</li><li>插电后估算未知，旧的可用时长立即消失。充电目标不明时不显示到达时间。</li><li>暂停在手动上限时仍能看到上限说明，原“立即充满电”条件不变。</li></ol>
+</div></details>
+<details id="NET-01">
+<summary><span class="code">NET-01</span><strong>按实际网络显示并复制本机 IP</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">插入网线后，即使 Wi-Fi 仍连接，也能找到正在使用的接口地址。</p>
+<h3>入口与行为</h3><p>将总览、右键入口、详情标题和对应读屏标签改为“网络”。有线优先时主行显示“有线网络”，副行可显示 Wi-Fi 状态。无线优先时显示已授权的网络名。详情按 IPv4、IPv6 分列默认接口的本机地址，每项带复制按钮，成功反馈 2 秒。</p>
+<h3>实现与边界</h3><p>复用 NetworkStatus 的系统主接口与 WiFiControl 的扫描数据。双栈走不同接口时显示“多条网络路径”并按协议标注接口。无路径或不可判定时禁用相应复制。仅复制单个有效地址，不请求公网 IP。保留 Wi-Fi 扫描和系统设置跳转。</p>
+<h3>验收用例</h3><ol><li>同时接通网线和 Wi-Fi，以有线为默认时总览不再突出 Wi-Fi 名。</li><li>拔线后地址同步切换，不允许复制旧值。只有 IPv6 时仍可单独复制。</li><li>拒绝定位后仍能识别介质和复制本机 IP，不出现 SSID 或新增权限弹窗。</li></ol>
+</div></details>
+<details id="KEY-01">
+<summary><span class="code">KEY-01</span><strong>用全局快捷键打开面板</strong><span class="tag plus">增强</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">全屏工作时直接打开总览或声音详情，关闭后继续输入。</p>
+<h3>入口与行为</h3><p>设置 → 通用增加“快捷键”，提供“显示或隐藏总览”“打开声音详情”，默认未分配。支持录入、清除、Esc 取消。总览快捷键在详情中返回总览，再按关闭。声音快捷键再次触发关闭同页。保留右键直达。</p>
+<h3>实现与边界</h3><p>由 AppDelegate 复用现有面板开合、锚点与焦点恢复。采用无需辅助功能权限的系统热键注册。仅接受带 Command、Option 或 Control 的组合。注册失败保留旧绑定并说明冲突。若全屏下没有有效锚点，禁止把面板放到其他屏幕。</p>
+<h3>验收用例</h3><ol><li>设置两个不同组合，重启后仍然生效。长按只触发一次。</li><li>重复或被占用的组合给出提示，原键仍可用。清除后立即释放。</li><li>在双屏与全屏窗口中打开、Esc 返回并关闭，输入焦点回到原应用。</li></ol>
+</div></details>
+<p class="gate"><b>交付条件</b>先统一电池与网络的状态，再接入悬停摘要。没有可靠估算的 Mac 仍可交付其余功能。</p></section>
+<section id="audio"><h2><span class="chip audio"><svg class="ico" aria-hidden="true"><use href="#i-audio"/></svg></span><span>1.5</span>声音与麦克风</h2><p class="goal">开会前确认麦克风，结束后快速切回扬声器。所有声音操作都以系统最终状态为准。</p>
+<details id="AUD-01" open>
+<summary><span class="code">AUD-01</span><strong>独立选择系统输入设备</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">用 AirPods 听声音，同时用 MacBook 麦克风说话。</p>
+<h3>入口与行为</h3><p>声音详情在输出列表下增加“输入设备”。列出能输入的本机及已连接设备，勾选系统默认输入。点选后显示处理中，2 秒内读回成功才换勾。可读写输入增益时显示滑块。提示“会议应用可能单独指定麦克风”。</p>
+<h3>实现与边界</h3><p>AudioStore 按 CoreAudio 输入作用域读取设备和默认输入，区分输入与输出。枚举与切换不启动录音，不做音量波形。设备消失时刷新并保留系统选择。权限不足或写入失败时显示原因和系统声音设置入口。</p>
+<h3>验收用例</h3><ol><li>输出为耳机时选内置麦克风，系统输入改变，Combo 不主动改输出。</li><li>在系统设置切换输入后勾选跟随。拔掉当前 USB 输入后不保留旧勾选。</li><li>只读、无输入及写入超时分别显示不可调、无设备、切换失败，均可继续调输出。</li></ol>
+</div></details>
+<details id="AUD-02">
+<summary><span class="code">AUD-02</span><strong>切回上一个输出设备</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">在显示器和耳机之间来回切换，不必每次找设备。</p>
+<h3>入口与行为</h3><p>声音详情顶部显示“切回〈设备名〉”，也可在通用中分配快捷键。只在上一个不同的输出当前仍可选时启用。按 1.4 的热键规则处理冲突。切换成功沿用菜单栏设备提示。</p>
+<h3>实现与边界</h3><p>AudioStore 仅在默认输出变化确认后记录前一设备的稳定 UID，本次启动期间有效。设备列表重排、重命名、重复回调不写历史。排除仅发现的 AirPlay 设备。切换失败刷新列表，保留历史并允许重试。</p>
+<h3>验收用例</h3><ol><li>A → B 后点击切回，系统变 A，再点回 B。</li><li>拔除 A 后不切到同名 C，快捷键不给出成功提示。</li><li>首次启动、切换拒绝以及重复系统回调均不产生虚假历史。</li></ol>
+</div></details>
+<details id="MIC-01">
+<summary><span class="code">MIC-01</span><strong>仅在可验证时提供设备静音</strong><span class="tag check">验证后</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">在会议前确认当前默认输入设备的静音状态。</p>
+<h3>入口与行为</h3><p>仅对已验证的可读写输入静音设备显示“静音此输入设备”和快捷键动作，默认无绑定。操作中禁止重复点击。读回成功显示“〈设备名〉已静音”，明确其他设备及应用内静音独立。</p>
+<h3>实现与边界</h3><p>读写 CoreAudio 输入静音属性，不把降低增益或关闭输出当作静音。设备切换后立即清空旧状态，不继承静音。写入后 2 秒内未确认显示“无法确认静音状态”，不显示已静音图标。须经真实设备与通话软件实测。</p>
+<h3>验收用例</h3><ol><li>在支持设备上，切换前后核对系统属性与独立通话收音结果。</li><li>使用指定另一输入的会议应用时，不宣称会议已静音。</li><li>切换设备、读回超时或设备不支持时，绝不残留原设备的静音标志。</li></ol>
+</div></details>
+<details id="MED-01">
+<summary><span class="code">MED-01</span><strong>耳机意外断开时暂停媒体</strong><span class="tag check">验证后</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">降低蓝牙耳机断开后声音从扬声器继续播放的风险。</p>
+<h3>入口与行为</h3><p>通用新增“耳机意外断开时暂停”，默认关。原输出为正在播放媒体的耳机，且 2 秒内同时确认耳机离线、默认输出变成本机扬声器，再核对同一播放源仍在播放，只发送一次暂停。不自动恢复，不承诺零外放。</p>
+<h3>实现与边界</h3><p>MediaPlayback 现有 toggle 可能触发播放。上线前须证明可定向发送明确的暂停命令，且能区分主动切换、通话和断连。事件不明、会话变化、多个播放源或唤醒重建基线时跳过。不能可靠区分就暂缓发布。</p>
+<h3>验收用例</h3><ol><li>模拟离线和输出回调两种顺序，均只暂停一次。</li><li>手动换扬声器、媒体已暂停、正在通话或用户关闭开关时不发命令。</li><li>断连后立即换曲源或重连，不误暂停新会话，不启动任何播放。</li></ol>
+</div></details>
+<p class="gate"><b>交付条件</b>先验证默认输入读写和稳定设备标识。设备静音、意外断连保护分别验收，任一前提不成立就隐藏对应功能。</p></section>
+<section id="power"><h2><span class="chip power"><svg class="ico" aria-hidden="true"><use href="#i-power"/></svg></span><span>1.6</span>外设电量与提醒</h2><p class="goal">让用户在鼠标或耳机断电前有时间充电，并让无内置电池的 Mac 也能利用外圈。</p>
+<details id="DEV-01" open>
+<summary><span class="code">DEV-01</span><strong>在总览中查看已连接外设电量</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">开始工作前检查键盘、触控板和鼠标是否需要充电。</p>
+<h3>入口与行为</h3><p>总览底部按需出现“设备电量”折叠行，默认收起，显示最低有效电量的设备名与百分比。展开按电量从低到高列出设备、充电状态与更新时间。先覆盖可读取的 Magic Keyboard、Magic Mouse、Magic Trackpad。已有耳机区域继续展示分耳数据。</p>
+<h3>实现与边界</h3><p>先验证系统 HID 或蓝牙电量来源，复用 AudioBattery 的分量显示规则。使用稳定设备标识去重，名称只用于展示。开面板时刷新，关闭后只接收系统事件。收到断连事件后立即移除，超过 5 分钟无新读数标“待更新”，唤醒后重新确认。首次授权入口放在通用设置。</p>
+<h3>验收用例</h3><ol><li>连接同名键盘并改名，读数仍对应原设备。</li><li>0% 是有效读数，越界值和缺失显示“—”。过期设备不参与最低值比较。</li><li>拒绝权限、没有兼容设备或全断开时不留下空列表。原耳机显示不重复。</li></ol>
+</div></details>
+<details id="DEV-02">
+<summary><span class="code">DEV-02</span><strong>每次低电量只提醒一次</strong><span class="tag plus">增强</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">收到一条明确写出设备名称的提醒，避免反复打扰。</p>
+<h3>入口与行为</h3><p>通用 → 设备提醒，耳机和键鼠分别开启，默认均关。首次启用时请求通知权限。新鲜读数首次降至 10% 或更低且未充电时提醒一次。双耳按正在使用的较低一耳计算，盒子不触发。通知点击后打开对应设备区域。</p>
+<h3>实现与边界</h3><p>沿用 DEV-01 与现有耳机的有效数据。按稳定设备标识在本机保存本轮已提醒标记，回升到 20% 或以上才重置。无可靠身份、过期、无法判断是否在充电均跳过。只消费现有事件，无新事件时不承诺后台及时提醒。权限被拒提供系统设置入口。</p>
+<h3>验收用例</h3><ol><li>以 12、10、9、11、10 连续上报，只收到一次。重启或短暂断连不重发。</li><li>充电回到 20 后再次降至 10，允许新提醒。</li><li>两台设备独立计数，关闭开关后不通知，拒绝通知不影响查看电量。</li></ol>
+</div></details>
+<details id="DEV-03">
+<summary><span class="code">DEV-03</span><strong>在台式 Mac 上选择外圈电量来源</strong><span class="tag check">验证后</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">没有内置电池时，用外圈持续查看指定耳机或鼠标电量。</p>
+<h3>入口与行为</h3><p>仅在确认无内置电池时显示“外观 → 电量外圈”，默认隐藏，可固定选择一个已验证设备。双耳取较低的在用耳，单耳取该耳，充电盒不参与。悬停、读屏和图标含义页写明来源，网络异常仍优先显示在中央。</p>
+<h3>实现与边界</h3><p>依赖 DEV-01。按稳定标识绑定，断连、过期或耳机佩戴状态不明时隐藏外圈并说明不可用。同一设备恢复后重新显示，不自动换源。MacBook 暂时读不到电量时保持原有未知状态。不能可靠解释来源时不上线。</p>
+<h3>验收用例</h3><ol><li>无电池 Mac 初次运行不显示外圈，选定鼠标后弧长与其读数一致。</li><li>耳机输出与外圈来源不同时，提示明确标出两者名称。</li><li>断开后重连同名另一设备不接管。MacBook 不出现选择器。</li></ol>
+</div></details>
+<p class="gate"><b>交付条件</b>先完成设备身份、断连和数据时效测试，再开放提醒和外圈。每个型号单独记录支持情况。</p></section>
+<section id="wifi"><h2><span class="chip wifi"><svg class="ico" aria-hidden="true"><use href="#i-wifi"/></svg></span><span>1.7</span>网络详情与诊断</h2><p class="goal">遇到视频卡顿时，分清当前流量、无线链路和互联网访问这三件事。</p>
+<details id="NET-02" open>
+<summary><span class="code">NET-02</span><strong>在详情查看上下行速率</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">确认是否有下载或上传正在占用当前网络。</p>
+<h3>入口与行为</h3><p>网络详情显示活动接口名称、下载和上传速度。打开即取基线，之后每 1 秒按实际间隔刷新。按十进制换算 B/s、KB/s、MB/s、GB/s，最多一位小数。首帧显示“采样中”。注明“当前流量”，不表示线路带宽。</p>
+<h3>实现与边界</h3><p>读取系统接口累计字节差，除以单调时钟的实际秒数。按接口去重，双栈共用接口只算一次。不同接口分列，隧道与物理接口不相加。接口切换、计数回退或休眠后重建基线。离开详情或锁屏停止采样。</p>
+<h3>验收用例</h3><ol><li>2 秒增加 3,000,000 字节，显示 1.5 MB/s。稳定无流量时显示 0 B/s。</li><li>重置计数、拔掉网线或唤醒后无负数和尖峰。</li><li>关闭详情后不再采样，重新进入先显示采样状态。</li></ol>
+</div></details>
+<details id="NET-03">
+<summary><span class="code">NET-03</span><strong>补全连接信息</strong><span class="tag plus">增强</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">排查连错频段、扩展坞协商速率偏低或 VPN 状态不明的问题。</p>
+<h3>入口与行为</h3><p>详情按介质显示字段。无线展示当前信号和可确认的 2.4、5 或 6 GHz 频段，有线展示协商速率，VPN 仅展示系统可确认的连接状态。热点信息继续使用已验证来源。副标题不超过两行，其余留在详情。</p>
+<h3>实现与边界</h3><p>优先复用 CoreWLAN、系统网络配置和现有 HotspotControl。不能仅依靠接口名前缀判断 VPN，也不能由附近热点反推正在使用的手机。字段未知则隐藏。定位仅在用户主动查看受限无线信息时请求。</p>
+<h3>验收用例</h3><ol><li>分别接入已知频段的无线和千兆有线网络，与系统信息一致。</li><li>仅存在虚拟接口时不出现“VPN 已连接”。</li><li>拒绝定位、手机热点信息不可用和系统版本不支持时，本机地址和有线信息仍可用。</li></ol>
+</div></details>
+<details id="NET-04">
+<summary><span class="code">NET-04</span><strong>手动检查互联网访问</strong><span class="tag check">验证后</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">在酒店或机场连接 Wi-Fi 后，判断是否需要进一步处理。</p>
+<h3>入口与行为</h3><p>用户点“检查互联网连接”才发起检查。首次说明目标域名、会暴露出口 IP 和用途，允许取消。结果带时间，分为“检测站点可访问”“可能需要登录”“暂时无法确认”。无本机路径时仅显示“未连接网络”。保留系统网络设置入口。</p>
+<h3>实现与边界</h3><p>发布前确定获准使用的 HTTPS 检测地址和预期空响应。单次超时 5 秒，不带 Cookie、SSID、设备标识或账号，不跟随重定向。仅识别明确的门户信号，证书失败与超时保持未知。换网清空结果，关闭详情取消，不后台轮询。</p>
+<h3>验收用例</h3><ol><li>取消说明或无路径时请求数为零。预期响应才算检测站点可访问。</li><li>门户、拒绝、超时与错误证书不显示已联网，不能自动打开未验证的链接。</li><li>换网后旧请求返回不覆盖新网络，也不改变常驻图标的路径语义。</li></ol>
+</div></details>
+<p class="gate"><b>交付条件</b>依赖 NET-01 的接口识别。流量在本机计算，外网检查须单独完成隐私评审和异常网络验证。</p></section>
+<section id="labs"><h2><span class="chip labs"><svg class="ico" aria-hidden="true"><use href="#i-labs"/></svg></span><span>预研</span>跨设备与场景</h2><p class="goal">先用可复现的实验判断是否值得进入正式版本。两项均无发布日期。</p>
+<details id="LAB-01" open>
+<summary><span class="code">LAB-01</span><strong>验证 iPhone 电量的可靠性</strong><span class="tag research">预研</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">让台式 Mac 用户判断手机是否需要充电。</p>
+<h3>入口与行为</h3><p>沿用研究路线。用户主动选择设备并确认信任范围，先测试已信任 USB 连接，再验证用户自行开启无线连接后的局域网读取。原型显示设备名、百分比、充电状态和最后成功时间。断开后停止展示实时值。</p>
+<h3>实现与边界</h3><p>不得自动配对、启用无线同步或上传设备信息。优先复用 DEV-01 的时效与身份规则。仅当无线连接和可靠绑定通过测试才评估外圈。只支持有线时单列结论，不承诺同账号自动可用。</p>
+<h3>验收用例</h3><ol><li>覆盖 USB 未信任、撤销信任、锁屏、重启未解锁、访客网络隔离与 Mac 唤醒。</li><li>两台同名手机连续切换不串值，失联与无效读数均有可辨识的状态。</li><li>按设备和系统版本记录成功次数、耗时及恢复步骤。无法稳定识别设备则停止立项。</li></ol>
+</div></details>
+<details id="LAB-02">
+<summary><span class="code">LAB-02</span><strong>手动运行会议场景</strong><span class="tag research">预研</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
+<div class="spec"><p class="why">入会前一次完成暂停媒体、选择耳机输出和内置麦克风。</p>
+<h3>入口与行为</h3><p>仅试做一个手动“准备开会”预设。用户先选输入和输出设备，运行前显示动作清单和目标名称。按暂停、切输出、切输入依次执行，每步读回确认。结束后逐项显示成功、失败或跳过，允许只重试失败项。</p>
+<h3>实现与边界</h3><p>依赖 AUD-01、AUD-02 和 MED-01 的明确暂停能力。预检设备身份与可用性，缺失时不开始。执行中失败就停止后续步骤，保留已完成项并说明当前状态。不做后台自动触发，不自动申请管理员权限。</p>
+<h3>验收用例</h3><ol><li>媒体已暂停时跳过暂停步骤。重复执行保持同一目标状态。</li><li>中途拔掉麦克风显示部分成功，保留已完成的输出选择。</li><li>取消预检不改变系统。通过后再评估快捷指令集成和其他预设。</li></ol>
+</div></details>
+<p class="gate"><b>交付条件</b>预研产出为带环境、复现步骤和失败证据的验证记录。通过后另行排期，不把实验入口放入稳定版。</p></section>
+
+<section id="acceptance"><h2><span class="chip"><svg class="ico" aria-hidden="true"><use href="#i-ok"/></svg></span>验收与范围</h2>
+<p class="goal">每个版本按需求编号记录验收结果。所有必做用例通过，且原有功能无回归，才进入发布流程。</p>
+<h3>共同约束</h3>
+<ul>
+<li><b>平台与交互</b>　保留一个菜单栏图标，沿用总览、详情和独立设置窗口。新增控件提供中英文、键盘焦点和 VoiceOver 标签。Esc 从详情返回，关闭面板恢复原焦点。</li>
+<li><b>数据与隐私</b>　未知值不显示为零。切换设备、网络或唤醒后丢弃过期回调。按需申请权限，拒绝后其他模块照常工作。设备名、SSID、地址和媒体信息不写入诊断日志或上传。</li>
+<li><b>性能与可靠性</b>　面板关闭、休眠和锁屏时停止新增的详情采样。在同机同负载下与 1.3.4 各测 10 分钟，记录 CPU、能耗与唤醒次数。空闲时若有新增持续采样或网络请求，阻止交付。</li>
+</ul>
+<h3>测试与交付证据</h3>
+<ul>
+<li><b>后台回归</b>　使用 <code>./Tests/run.sh</code> 的 ComboBackgroundTests。将状态、阈值、权限和延迟回调做成可重复的测试，分别归入 Tests/App、Battery、Network、Audio、Views 或 Rendering。用模拟数据覆盖每项的失败路径。</li>
+<li><b>界面验收</b>　获得前台验收授权后，再用 ComboTests 检查窗口、双屏与焦点。逐项复核浅色、深色、减少动态效果、增加对比度、长名称和两种语言。离屏测试不能替代真机操作。</li>
+<li><b>硬件实测</b>　分别覆盖 MacBook 与无内置电池 Mac。按功能追加扩展坞、蓝牙耳机、USB 麦克风、键鼠、热点和受限网络。记录需求编号、系统构建号、设备、步骤、预期、实际与证据。未测型号保持未验证。</li>
+<li><b>文档同步</b>　交付后更新产品行为、工程说明和中英文 README。当前 1.3.4 的功能以仓库中的 <code>docs/product/behavior.md</code> 为准，关联设备研究见 <code>docs/research/roadmap.md</code>。</li>
+</ul>
+<h3>本轮暂缓</h3>
+<ul>
+<li><b>图标滚轮调音量、Option 点按和降噪快捷键</b>　先验证触控板误触、系统修饰键习惯和耳机能力，再决定是否增加入口。</li>
+<li><b>每小时耗电、实时功率与低功率提醒</b>　先解决跨休眠采样、充放电混合区间和不同硬件功率口径。上限充电提醒与热点提醒也等可靠事件源再排期。</li>
+<li><b>按耳机自动切换麦克风</b>　先验证手动输入切换、会议软件独立选项和主动改回的优先级。场景预研只做用户手动触发。</li>
+<li><b>范围限制</b>　本轮不接管 Wi-Fi 密码和连接，不做全系统监控、后台测速、菜单栏折叠或云端账户。</li>
+</ul>
+</section>
+<footer>Combo 产品需求提案 <a href="#overview">回到总览 ↑</a></footer>
+</main>
+<script>
+const entries = [...document.querySelectorAll('details')];
+const expand = document.getElementById('expand');
+const allOpen = () => entries.every(item => item.open);
+function updateButton() {
+  expand.querySelector('span').textContent = allOpen() ? '收起全部' : '展开全部';
+}
+expand.onclick = () => {
+  const open = !allOpen();
+  entries.forEach(item => item.open = open);
+  updateButton();
+};
+entries.forEach(item => item.ontoggle = updateButton);
+const links = [...document.querySelectorAll('nav a')];
+const sections = links.map(link => document.querySelector(link.hash));
+function currentSection() {
+  const last = window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
+  const section = last ? sections.at(-1) : sections.findLast(el => el.getBoundingClientRect().top <= 120) || sections[0];
+  for (const link of links) {
+    if (link.hash === '#' + section.id) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
+}
+function revealTarget() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  currentSection();
+}
+window.addEventListener('hashchange', revealTarget);
+window.addEventListener('scroll', currentSection, {passive:true});
+window.addEventListener('resize', currentSection);
+document.querySelectorAll('.row, nav a').forEach(link => link.addEventListener('click', () => {
+  const first = document.querySelector(link.hash + ' details');
+  if (first) first.open = true;
+}));
+revealTarget();
+let collapsed;
+window.addEventListener('beforeprint', () => {
+  collapsed = entries.filter(item => !item.open);
+  collapsed.forEach(item => item.open = true);
+});
+window.addEventListener('afterprint', () => collapsed?.forEach(item => item.open = false));
+</script>
+</body>
+</html>

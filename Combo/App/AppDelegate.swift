@@ -8,21 +8,14 @@ final class ComboPanel: NSPanel {
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
     let store: Store
+    let menuBar: MenuBarController
+    let settingsWindow: SettingsWindowController
+    var settings: NSWindow? { settingsWindow.window }
+    private var subscriptions = Set<AnyCancellable>()
 
     private let panelWorkspaceNotifications: NotificationCenter
     private let monitorsGlobalPanelClicks: Bool
 
-    override convenience init() {
-        self.init(store: nil)
-    }
-
-    init(store: Store?, panelWorkspaceNotifications: NotificationCenter = NSWorkspace.shared.notificationCenter,
-         monitorsGlobalPanelClicks: Bool = true) {
-        self.store = store ?? Store()
-        self.panelWorkspaceNotifications = panelWorkspaceNotifications
-        self.monitorsGlobalPanelClicks = monitorsGlobalPanelClicks
-        super.init()
-    }
     var status: NSStatusItem!
     var panel: ComboPanel?
     private var overviewHeight: CGFloat = 0
@@ -34,31 +27,29 @@ final class ComboPanel: NSPanel {
     private var dismissalObservers: [NSObjectProtocol] = []
     private var normalApplicationPID: pid_t?
     private var permissionReturnPID: pid_t?
-    private var pointerWindow: NSPanel?
-    private var pointerChange: AnyCancellable?
-    private var detailChange: AnyCancellable?
     private var escapeMonitor: Any?
     private var panelAnimation: Task<Void, Never>?
-    var settings: NSWindow?
     private var settingsAction: (() -> Void)?
     private var settingsRequested = false
     private var returnToPanelAfterSettings = false
-    private var settingsClose: AnyCancellable?
-    private var settingsResize: AnyCancellable?
-    private var settingsContentHeight: CGFloat?
-    private var guideContentHeight: CGFloat?
-    private var settingsTargetFrame: NSRect?
-    /// 引导这一步要不要压在别人上面；真正的层级由 applyGuideLevel 结合前台应用决定。
-    private var guideWantsTop = false
-    private var settingsFrameBeforeGuide: NSRect?
-    private var activationObserver: NSObjectProtocol?
-    var change: AnyCancellable?
-    private var appearanceChange: AnyCancellable?
-    private var languageChange: AnyCancellable?
-    var animator: Timer?
-    private var iconTransition = IconTransition()
-    private var bottomTransition = BottomTransition()
-    private var panelHighlight = PanelHighlightTransition()
+
+    override convenience init() {
+        self.init(store: nil)
+    }
+
+    init(store: Store?, panelWorkspaceNotifications: NotificationCenter = NSWorkspace.shared.notificationCenter,
+         monitorsGlobalPanelClicks: Bool = true) {
+        let store = store ?? Store()
+        self.store = store
+        menuBar = MenuBarController(store: store)
+        settingsWindow = SettingsWindowController(store: store)
+        self.panelWorkspaceNotifications = panelWorkspaceNotifications
+        self.monitorsGlobalPanelClicks = monitorsGlobalPanelClicks
+        super.init()
+    }
+
+    // MARK: - Application lifecycle
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         AppUpdater.shared.start()
@@ -66,40 +57,69 @@ final class ComboPanel: NSPanel {
         buildApplicationMenu()
         #endif
         status = NSStatusBar.system.statusItem(withLength: 30)
-        status.button?.target = self; status.button?.action = #selector(statusItemClicked)
-        status.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        status.button?.wantsLayer = true
-        status.button?.layer?.cornerRadius = 12
-        change = store.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.updateIcon() } }
-        detailChange = store.$detailSection.removeDuplicates().sink { [weak self] section in
-            DispatchQueue.main.async { self?.updatePanelSection(section) }
+        if let button = status.button {
+            button.target = self
+            button.action = #selector(statusItemClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            menuBar.appearance = selectedAppearance
+            menuBar.start(button: button)
         }
-        pointerChange = store.$menuBarPointer.removeDuplicates().sink { [weak self] show in
-            DispatchQueue.main.async { self?.updatePointer(show) }
-        }
-        appearanceChange = NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: UserDefaults.standard)
-            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateWindowAppearance() } }
-        languageChange = Localization.shared.$language.dropFirst()
-            .sink { [weak self] _ in DispatchQueue.main.async { self?.updateLanguage() } }
-        // 切到系统设置时把引导让下去；切回 Combo 再抬起来。
-        activationObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
-            let active = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
-            Task { @MainActor in self?.applyGuideLevel(active: active) }
-        }
-        updateIcon()
+        store.$detailSection.removeDuplicates().receive(on: DispatchQueue.main)
+            .sink { [weak self] section in self?.updatePanelSection(section) }
+            .store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification, object: UserDefaults.standard)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateWindowAppearance() }
+            .store(in: &subscriptions)
+        Localization.shared.$language.dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateLanguage() }
+            .store(in: &subscriptions)
+        store.shortcuts.onPress = { [weak self] action in self?.performShortcut(action) }
+        store.shortcuts.start()
         let showSettings = OnboardingState.showsGuide() || CommandLine.arguments.contains("--settings")
         if showSettings {
             openSettings()
         }
     }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Localization.shared.refresh()
+        store.refresh()
+        settingsWindow.applyGuideLevel()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        subscriptions.removeAll()
+        menuBar.stop()
+        settingsWindow.stop()
+        store.shortcuts.stop()
+        settingsAction = nil
+        settingsRequested = false
+        returnToPanelAfterSettings = false
+        panelAnimation?.cancel()
+        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor); self.escapeMonitor = nil }
+        stopPanelDismissalMonitoring()
+        store.stop()
+    }
+
     private var selectedAppearance: NSAppearance? {
         (ComboAppearance(rawValue: UserDefaults.standard.string(forKey: "appearanceMode") ?? "") ?? .system).nsAppearance
     }
+
     func updateWindowAppearance() {
         let appearance = selectedAppearance
         settings?.appearance = appearance
         panel?.appearance = appearance
+        menuBar.appearance = appearance
     }
+
+    // MARK: - Menus and shortcuts
+
     func localizeServicesMenu() {
         guard let services = NSApp.servicesMenu else { return }
         services.title = L("服务")
@@ -117,52 +137,26 @@ final class ComboPanel: NSPanel {
         buildApplicationMenu()
         #endif
         settings?.title = L("Combo 设置")
-        drawIcon()
+        menuBar.updateIcon()
     }
-    func updateIcon() {
-        guard status != nil else { return }
-        let s = store.snapshot
-        let now = ProcessInfo.processInfo.systemUptime
-        iconTransition.update(IconContent(s), at: now,
-                              reducedMotion: s.reducedMotion || store.reduceMotion, active: store.screenActive)
-        bottomTransition.update(s, animate: store.animate, at: now,
-                                reducedMotion: s.reducedMotion || store.reduceMotion, active: store.screenActive)
-        panelHighlight.update(active: store.panelVisible, animate: store.animate, at: now,
-                              reducedMotion: s.reducedMotion || store.reduceMotion)
-        drawIcon()
-    }
-    func drawIcon() {
-        let s = store.snapshot
-        let now = ProcessInfo.processInfo.systemUptime
-        let transitioning = (iconTransition.isAnimating(at: now) || bottomTransition.isAnimating(at: now)
-                             || panelHighlight.isAnimating(at: now)) && store.screenActive
-        let playing = s.playing && store.animate && !s.silenced && !s.adjusting && !s.reducedMotion && !store.reduceMotion && store.screenActive
-        let interval = transitioning ? 1.0 / 60 : 0.05
-        let connecting = s.wifiConnecting && !s.reducedMotion && !store.reduceMotion && store.screenActive
-        if transitioning || playing || connecting {
-            if animator?.timeInterval != interval {
-                animator?.invalidate()
-                let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in Task { @MainActor in self?.drawIcon() } }
-                RunLoop.main.add(timer, forMode: .common)
-                animator = timer
+
+    private func performShortcut(_ action: PanelShortcut) {
+        guard store.screenActive, !store.permissionPromptActive, NSApp.modalWindow == nil else { return }
+        switch action.command(visible: store.panelVisible, section: store.detailSection) {
+        case .close: closePanel()
+        case .show(let section):
+            if !store.panelVisible {
+                guard let button = status?.button, let window = button.window, window.isOnActiveSpace,
+                      let screen = window.screen, let anchor = button.screenFrame, screen.frame.intersects(anchor) else { return }
             }
-        } else { animator?.invalidate(); animator = nil }
-        let phase = store.reduceMotion ? 0.3 : now / 1.2
-        let image = IconRenderer.image(s, animate: store.animate, size: 22, phase: phase, dark: status.button?.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua,
-                                       transition: iconTransition.frame(at: now), bottomProgress: bottomTransition.value(at: now))
-        image.isTemplate = false
-        status.button?.image = image
-        let highlight = panelHighlight.value(at: now)
-        status.button?.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.22 * highlight).cgColor
-        let description = (store.scene == .live ? "" : L("演示 · ")) + s.statusDescription
-        if status.button?.toolTip != description {
-            status.button?.toolTip = description
-            status.button?.setAccessibilityLabel(description)
+            showPanel(section)
         }
     }
+
     @objc func statusItemClicked() {
         if let event = NSApp.currentEvent,
            event.type == .rightMouseUp || event.modifierFlags.contains(.control) {
+            menuBar.hideHover()
             guard let button = status.button else { return }
             if store.panelVisible { closePanel() }
             makeStatusMenu().popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
@@ -189,21 +183,23 @@ final class ComboPanel: NSPanel {
 
     @objc func openStatusDetail(_ sender: NSMenuItem) {
         guard let value = sender.representedObject as? String, let section = PanelSection(rawValue: value) else { return }
+        showPanel(section)
+    }
+
+    // MARK: - Panel
+
+    private func showPanel(_ section: PanelSection?) {
         store.detailSection = section
         if !store.panelVisible { togglePanel() }
         panel?.makeKeyAndOrderFront(nil)
     }
 
-    private var statusAnchor: NSRect? {
-        guard let button = status?.button, let window = button.window, window.frame.height > 0 else { return nil }
-        return window.convertToScreen(button.convert(button.bounds, to: nil))
-    }
-
     private func panelFrame(in visible: NSRect, height: CGFloat) -> NSRect {
-        menuBarPanelFrame(anchor: statusAnchor, size: NSSize(width: PanelView.width, height: height), visible: visible)
+        menuBarPanelFrame(anchor: status?.button?.screenFrame, size: NSSize(width: PanelView.width, height: height), visible: visible)
     }
 
     @objc func togglePanel() {
+        menuBar.hideHover()
         if store.panelVisible { closePanel() }
         else if let screen = status.button?.window?.screen ?? NSScreen.main {
             store.refresh()
@@ -253,6 +249,7 @@ final class ComboPanel: NSPanel {
             updatePanelHeight(overviewHeight)
         }
     }
+
     func updatePanelHeight(_ value: CGFloat) {
         guard value.isFinite, value > 0 else { return }
         let hadMeasurement = overviewHeight > 0
@@ -272,7 +269,8 @@ final class ComboPanel: NSPanel {
         }
         updatePanelFrame(animated: hadMeasurement)
     }
-    private func updatePanelFrame(animated: Bool = false) {
+
+    private func updatePanelFrame(animated: Bool) {
         guard store.panelVisible, !revealing else { return }
         guard let panel, let screen = panel.screen else { return }
         let frame = panelFrame(in: screen.visibleFrame, height: overviewHeight > 0 ? overviewHeight : panel.frame.height)
@@ -297,44 +295,6 @@ final class ComboPanel: NSPanel {
             panel.animator().setFrame(frame, display: true)
         }
     }
-    /// 欢迎页的贴边浮层：落在真实状态栏图标正下方，忽略鼠标事件、不抢焦点，只负责指路。
-    /// 状态栏窗口在启动后一拍才落位，太早读到的是零高度占位 frame，所以要等它有效再放。
-    private func updatePointer(_ show: Bool, attempt: Int = 0) {
-        guard show else {
-            pointerWindow?.orderOut(nil)
-            return
-        }
-        guard let button = status.button, let anchorWindow = button.window,
-              let screen = anchorWindow.screen ?? NSScreen.main else { return }
-        // 状态栏窗口落位前 frame 高度为 0，此时窗口内坐标还换不成屏幕坐标。
-        guard let anchor = statusAnchor else {
-            guard attempt < 20 else { return }
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(250))
-                guard let self, self.store.menuBarPointer else { return }
-                self.updatePointer(true, attempt: attempt + 1)
-            }
-            return
-        }
-        let size = NSSize(width: 240, height: 68)
-        let frame = NSRect(origin: calloutOrigin(anchor: anchor, size: size, visible: screen.visibleFrame), size: size)
-        let pointer = pointerWindow ?? NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        if pointerWindow == nil {
-            pointer.appearance = selectedAppearance
-            pointer.isOpaque = false
-            pointer.backgroundColor = .clear
-            pointer.hasShadow = true
-            pointer.level = .floating
-            pointer.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-            pointer.ignoresMouseEvents = true
-            pointerWindow = pointer
-        }
-        if !pointer.isVisible {
-            pointer.contentView = NSHostingView(rootView: MenuBarCallout(reduceMotion: store.reduceMotion))
-        }
-        pointer.setFrame(frame, display: false)
-        pointer.orderFront(nil)
-    }
 
     func updatePanelSection(_ section: PanelSection?) {
         if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor); self.escapeMonitor = nil }
@@ -346,6 +306,7 @@ final class ComboPanel: NSPanel {
             return nil
         }
     }
+
     func handleDetailEscape() {
         store.detailSection = nil
     }
@@ -385,7 +346,7 @@ final class ComboPanel: NSPanel {
             MainActor.assumeIsolated { self?.handlePanelApplicationSwitch(to: app.processIdentifier, bundleIdentifier: app.bundleIdentifier) }
         })
         dismissalObservers.append(panelWorkspaceNotifications.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.dismissPanelAutomatically(interactionInside: false) }
+            MainActor.assumeIsolated { self?.dismissPanelAutomatically() }
         })
     }
 
@@ -402,9 +363,8 @@ final class ComboPanel: NSPanel {
         guard store.panelVisible else { return }
         if let panel, panel.isVisible,
            panel === window || panel.frame.contains(point) || window?.parent === panel || window?.sheetParent === panel { return }
-        if let button = status?.button, let anchor = button.window,
-           anchor.convertToScreen(button.convert(button.bounds, to: nil)).contains(point) { return }
-        dismissPanelAutomatically(interactionInside: false)
+        if status?.button?.screenFrame?.contains(point) == true { return }
+        dismissPanelAutomatically()
     }
 
     func handlePanelApplicationSwitch(to processIdentifier: pid_t, bundleIdentifier: String? = nil) {
@@ -422,13 +382,13 @@ final class ComboPanel: NSPanel {
         permissionReturnPID = nil
         normalApplicationPID = processIdentifier
         guard processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
-        dismissPanelAutomatically(interactionInside: false)
+        dismissPanelAutomatically()
     }
 
-    private func dismissPanelAutomatically(interactionInside: Bool) {
+    private func dismissPanelAutomatically() {
         guard shouldDismissPanel(panelVisible: store.panelVisible,
                                  permissionPrompt: store.permissionPromptActive || NSApp.modalWindow != nil,
-                                 interactionInside: interactionInside) else { return }
+                                 interactionInside: false) else { return }
         closePanel()
     }
 
@@ -454,6 +414,9 @@ final class ComboPanel: NSPanel {
             store.panelExpanded = false
         }
     }
+
+    // MARK: - Settings
+
     func installSettingsAction(_ action: @escaping () -> Void) {
         settingsAction = action
         if settingsRequested { openSettings() }
@@ -471,7 +434,7 @@ final class ComboPanel: NSPanel {
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: SettingsLayout.width, height: SettingsLayout.height),
                                   styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            let hosting = NSHostingView(rootView: settingsView())
+            let hosting = NSHostingView(rootView: settingsWindow.settingsView())
             hosting.sizingOptions = []
             window.contentView = hosting
             configureSettingsWindow(window)
@@ -489,106 +452,10 @@ final class ComboPanel: NSPanel {
         settings?.makeKeyAndOrderFront(nil)
     }
 
-    func settingsView() -> SettingsView {
-        SettingsView(store: store, closeGuide: { [weak self] in
-            self?.settings?.close()
-        }, contentHeightChanged: { [weak self] height in
-            self?.updateSettingsContentHeight(height)
-        }, guideHeightChanged: { [weak self] height in
-            self?.guideContentHeight = height
-            DispatchQueue.main.async { [weak self] in self?.updateSettingsLayout() }
-        }) { [weak self] onTop in
-            self?.setGuideOnTop(onTop)
-        }
-    }
-
-    private func setGuideOnTop(_ onTop: Bool) {
-        if onTop && !guideWantsTop { settingsFrameBeforeGuide = settings?.frame }
-        guideWantsTop = onTop
-        // TabView installs or removes its native toolbar during the current layout pass.
-        DispatchQueue.main.async { [weak self] in self?.updateSettingsLayout() }
-    }
-
-    func updateSettingsContentHeight(_ height: CGFloat) {
-        settingsContentHeight = height
-        // Geometry reporting runs inside SwiftUI layout; resize after that pass completes.
-        DispatchQueue.main.async { [weak self] in self?.updateSettingsLayout() }
-    }
-
-    func updateSettingsLayout() {
-        guard let window = settings else { return }
-        let width = guideWantsTop ? OnboardingLayout.width : SettingsLayout.width
-        window.minSize = NSSize(width: width, height: SettingsLayout.minHeight)
-        window.titleVisibility = guideWantsTop ? .hidden : .visible
-        var frame = window.frame
-        frame.origin.x += (frame.width - width) / 2
-        frame.size.width = width
-        let screen = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
-        let top = max(min(frame.maxY, screen?.maxY ?? frame.maxY),
-                      (screen?.minY ?? 0) + SettingsLayout.minHeight)
-        let available = top - (screen?.minY ?? (top - SettingsLayout.height))
-        if guideWantsTop {
-            if settingsFrameBeforeGuide == nil { settingsFrameBeforeGuide = window.frame }
-            let chrome = window.frame.height - window.contentLayoutRect.height
-            let height = guideContentHeight.map { $0 + chrome } ?? OnboardingLayout.height
-            frame.size.height = min(max(SettingsLayout.minHeight, height), available)
-            frame.origin.y = top - frame.height
-        } else if let height = settingsContentHeight {
-            let chrome = window.frame.height - window.contentLayoutRect.height
-            frame.size.height = min(max(SettingsLayout.minHeight, height + chrome), available)
-            frame.origin.y = top - frame.height
-            settingsFrameBeforeGuide = nil
-        } else if let previous = settingsFrameBeforeGuide {
-            frame = previous
-            if window.toolbar?.isVisible == true { settingsFrameBeforeGuide = nil }
-        }
-        if settingsTargetFrame != frame {
-            settingsTargetFrame = frame
-            if window.isVisible && !store.reduceMotion && !guideWantsTop {
-                NSAnimationContext.runAnimationGroup { context in
-                    context.duration = Motion.settingsResize
-                    context.timingFunction = Motion.out
-                    window.animator().setFrame(frame, display: true)
-                }
-            } else {
-                window.setFrame(frame, display: true)
-            }
-        }
-        applyGuideLevel(window)
-    }
-
     func configureSettingsWindow(_ window: NSWindow) {
-        guard settings !== window else { return }
-        window.appearance = selectedAppearance
-        window.title = L("Combo 设置")
-        window.titlebarAppearsTransparent = true
-        window.styleMask.insert([.miniaturizable, .resizable])
-        window.minSize = NSSize(width: SettingsLayout.width, height: SettingsLayout.minHeight)
-        window.setFrame(NSRect(x: 0, y: 0, width: SettingsLayout.width, height: SettingsLayout.height), display: false)
-        window.center()
-        settings = window
-        settingsTargetFrame = nil
-        // Keep SwiftUI's window delegate; observe closing without replacing it.
-        settingsClose = NotificationCenter.default.publisher(for: NSWindow.willCloseNotification, object: window)
-            .sink { [weak self] notification in self?.windowWillClose(notification) }
-        settingsResize = NotificationCenter.default.publisher(for: NSWindow.didResizeNotification, object: window)
-            .sink { [weak self] _ in
-                DispatchQueue.main.async { [weak self] in self?.updateSettingsLayout() }
-            }
-        NSApp.setActivationPolicy(.regular)
-        updateSettingsLayout()
+        settingsWindow.configure(window, appearance: selectedAppearance) { [weak self] in self?.windowWillClose($0) }
     }
-    func applicationDidBecomeActive(_ notification: Notification) { Localization.shared.refresh(); store.refresh(); applyGuideLevel() }
 
-    /// 引导平时压在最上层；只要“系统设置”在前台就让位——这一刻用户的任务在那一边，不该被引导盖住。
-    private func applyGuideLevel(_ window: NSWindow? = nil, active: String? = nil) {
-        guard let window = window ?? settings else { return }
-        let front = active ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        let onTop = guideWantsTop && front != "com.apple.systempreferences"
-        window.level = onTop ? .floating : .normal
-        window.collectionBehavior = onTop ? [.moveToActiveSpace, .fullScreenAuxiliary] : []
-    }
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { openSettings(); return true }
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === settings else { return }
         NSApp.setActivationPolicy(.accessory)
@@ -601,22 +468,5 @@ final class ComboPanel: NSPanel {
             self.panel?.makeKeyAndOrderFront(nil)
             self.store.panelSettingsFocusRequested = true
         }
-    }
-    func applicationWillTerminate(_ notification: Notification) {
-        languageChange?.cancel()
-        detailChange?.cancel()
-        settingsAction = nil
-        settingsRequested = false
-        returnToPanelAfterSettings = false
-        settingsClose?.cancel()
-        panelAnimation?.cancel()
-        if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor); self.escapeMonitor = nil }
-        stopPanelDismissalMonitoring()
-        if let activationObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
-            self.activationObserver = nil
-        }
-        animator?.invalidate()
-        store.stop()
     }
 }

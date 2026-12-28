@@ -31,6 +31,8 @@
               {
                 "name": "ApplicationMenuTests",
                 "testFunctions": [
+                  "testMenuBarHoverWithoutWindows()",
+                  "testShortcutActionsAndRegistration()",
                   "testStatusMenuActionsAndLocalization()"
                 ]
               },
@@ -38,6 +40,7 @@
                 "name": "DetailFeedbackTests",
                 "testFunctions": [
                   "testIndependentBatteryFeedback()",
+                  "testAddressCopyContext()",
                   "testWiFiFailureRecoveryAndBusyFeedback()",
                   "testWiFiPermissionRecovery()"
                 ]
@@ -49,6 +52,12 @@
                 ]
               },
               {
+                "name": "SettingsLayoutTests",
+                "testFunctions": [
+                  "testNetworkAndShortcutLayoutsWithoutWindows()"
+                ]
+              },
+              {
                 "name": "SettingsPreferencesTests",
                 "testFunctions": [
                   "testIconPreviewCatalogAndVariants()"
@@ -57,6 +66,8 @@
               {
                 "name": "StoreIsolationTests",
                 "testFunctions": [
+                  "testHoverPrivacyAndLiveOutput()",
+                  "testHoverSharesBluetoothReadingWithPanel()",
                   "testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint()",
                   "testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()",
                   "testNetworkWarningInterruptsPassiveHintsOnly()"

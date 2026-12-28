@@ -1,10 +1,137 @@
 import Testing
 import Foundation
 import AppKit
+import SwiftUI
 @testable import ComboTestHost
 
 extension IntegrationTests {
     struct ApplicationMenuTests {
+        @Test @MainActor
+        func testMenuBarHoverWithoutWindows() throws {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            let delegate = AppDelegate(store: store)
+            #expect(delegate.menuBar.responds(to: #selector(NSResponder.mouseEntered(with:))))
+            #expect(delegate.menuBar.responds(to: #selector(NSResponder.mouseExited(with:))))
+            let button = NSStatusBarButton(frame: NSRect(x: 0, y: 0, width: 30, height: 22))
+            delegate.menuBar.start(button: button)
+            #expect(button.trackingAreas.contains { $0.owner === delegate.menuBar })
+            #expect(button.image != nil)
+            store.hoverVisible = true
+            delegate.menuBar.stop()
+            #expect(!store.hoverVisible)
+            #expect(!button.trackingAreas.contains { $0.owner === delegate.menuBar })
+
+            #expect(delegate.menuBar.canShowHover)
+            store.menuBarPointer = true
+            #expect(!delegate.menuBar.canShowHover)
+            store.menuBarPointer = false
+            store.panelVisible = true
+            #expect(!delegate.menuBar.canShowHover)
+            store.panelVisible = false
+            store.screenActive = false
+            #expect(!delegate.menuBar.canShowHover)
+
+            #expect(HoverPlayback.offset(elapsed: 1, width: 252) == 0)
+            #expect(abs(HoverPlayback.offset(elapsed: 2.2, width: 252) + 28) < 0.01)
+            #expect(HoverPlayback.offset(elapsed: 11.2, width: 252) == 0)
+            #expect(IconRenderer.playbackBarHeight(0, phase: 0.25) > IconRenderer.playbackBarHeight(0, phase: 0.75))
+            let previousLanguage = Localization.shared.selection
+            defer { Localization.shared.selection = previousLanguage }
+            for dark in [false, true] {
+                Localization.shared.selection = dark ? .english : .simplifiedChinese
+                func status(compact: Bool) -> String {
+                    batteryChargeText(onAC: true, charging: true, charged: false, limitBlocked: false,
+                                      limit: .value(80), minutes: 147, estimate: .minutes(87), compact: compact)
+                }
+                #expect(status(compact: false) == (dark ? "About 1 hour 27 minutes to 80%" : "预计 1 小时 27 分钟后充至 80%"))
+                let battery = "52% · " + status(compact: true)
+                #expect(battery == (dark ? "52% · ~1h27m to 80%" : "52% · 约 1小时27分至80%"))
+                let pods = OutputDeviceKind.bluetooth(.airPodsPro)
+                let waiting = try #require(MenuBarSummary.headphoneRow(for: pods, battery: nil, waiting: true))
+                let unavailable = try #require(MenuBarSummary.headphoneRow(for: pods, battery: nil, waiting: false))
+                #expect(waiting.value == L("正在读取") && unavailable.value == L("电量暂不可用"))
+                #expect(MenuBarSummary.headphoneRow(for: .builtIn, battery: nil, waiting: false) == nil)
+                #expect(MenuBarSummary.headphoneRow(for: .bluetooth(.speaker), battery: nil, waiting: true) == nil)
+                let device = AudioBatteryDevice(target: "fixture", name: "AirPods Pro", family: .earbuds,
+                                                readings: [.init(part: .left, percent: 89), .init(part: .right, percent: 82)])
+                let ready = try #require(MenuBarSummary.headphoneRow(for: pods, battery: device, waiting: true))
+                #expect(ready.value.contains("89%") && ready.value.contains("82%"))
+                let track = dark ? "Alice Lee – Midnight Sky (Live from Studio A)" : "林晓 – 清晨的街道"
+                let summary = MenuBarSummary(track: track, rows: dark ? [
+                    .init(kind: .battery, title: "Battery", value: battery),
+                    .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio"),
+                    .init(kind: .output(muted: false, volume: "40%"), title: "Output", value: "Studio Conference Headphones Pro"),
+                    ready,
+                ] : [
+                    .init(kind: .battery, title: "电量", value: battery),
+                    .init(kind: .network("Wi-Fi"), title: "网络", value: "客厅的 Wi-Fi"),
+                    .init(kind: .output(muted: false, volume: "40%"), title: "输出", value: "AirPods Pro"),
+                    waiting
+                ])
+                let view = MenuBarSummaryView(summary: summary).environment(\.colorScheme, dark ? .dark : .light)
+                let size = NSHostingView(rootView: view).fittingSize
+                #expect(size.width > 90 && size.width <= PanelView.width)
+                #expect(size.height > (dark ? 125 : 100))
+                let renderer = ImageRenderer(content: view)
+                renderer.scale = 2
+                let image = try #require(renderer.cgImage)
+                #expect(abs(CGFloat(image.height) / renderer.scale - size.height) <= 1)
+                let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+                Attachment.record(png, named: "hover-\(dark ? "dark" : "light").png")
+            }
+        }
+
+        @Test @MainActor
+        func testShortcutActionsAndRegistration() throws {
+            for section in [PanelSection?.none, .wifi, .battery, .sound] {
+                #expect(PanelShortcut.overview.command(visible: false, section: section) == .show(nil))
+                #expect(PanelShortcut.sound.command(visible: false, section: section) == .show(.sound))
+                #expect(PanelShortcut.overview.command(visible: true, section: section) == (section == nil ? .close : .show(nil)))
+                #expect(PanelShortcut.sound.command(visible: true, section: section) == (section == .sound ? .close : .show(.sound)))
+            }
+            let suite = "Combo.Keys.\(UUID())"
+            let defaults = try #require(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let keys = GlobalShortcuts(defaults: defaults)
+            var released = 0
+            var presses = 0
+            keys.restore { _, binding in
+                guard binding.code != 12 else { return nil }
+                return { released += 1 }
+            }
+            keys.onPress = { _ in presses += 1 }
+            let first = ShortcutKey(code: 8, modifiers: [.command, .shift], label: "C")
+            keys.assign(.init(code: 8, modifiers: [.shift], label: "C"), to: .overview)
+            #expect(keys.bindings.isEmpty)
+            #expect(!ShortcutKey(code: 36, modifiers: .option, label: "\r").valid)
+            keys.assign(first, to: .overview)
+            keys.assign(first, to: .sound)
+            #expect(keys.bindings[.sound] == nil)
+            keys.assign(.init(code: 12, modifiers: .command, label: "Q"), to: .overview)
+            #expect(keys.bindings[.overview] == first && released == 0)
+            keys.handle(.overview, pressed: true)
+            keys.handle(.overview, pressed: true)
+            #expect(presses == 1)
+            keys.handle(.overview, pressed: false)
+            keys.handle(.overview, pressed: true)
+            #expect(presses == 2)
+            keys.assign(.init(code: 17, modifiers: .option, label: "T"), to: .sound)
+            #expect(keys.bindings.count == 2)
+            keys.clear(.sound)
+            #expect(released == 1)
+            keys.stop()
+            #expect(released == 2)
+            let restored = GlobalShortcuts(defaults: defaults)
+            restored.restore { _, _ in nil }
+            #expect(restored.bindings[.overview] == first && restored.inactive.contains(.overview))
+            restored.clear(.overview)
+            #expect(restored.bindings.isEmpty && restored.inactive.isEmpty)
+            let fresh = GlobalShortcuts(defaults: defaults)
+            fresh.restore { _, _ in { } }
+            #expect(fresh.bindings.isEmpty)
+        }
+
         @Test
         @MainActor
         func testStatusMenuActionsAndLocalization() throws {
@@ -12,8 +139,8 @@ extension IntegrationTests {
             defer { store.stop() }
             let delegate = AppDelegate(store: store)
             for (language, titles) in [
-                (AppLanguage.simplifiedChinese, ["电池", "声音", "Wi‑Fi", "设置…", "退出 Combo"]),
-                (AppLanguage.english, ["Battery", "Sound", "Wi‑Fi", "Settings…", "Quit Combo"])
+                (AppLanguage.simplifiedChinese, ["电池", "声音", "网络", "设置…", "退出 Combo"]),
+                (AppLanguage.english, ["Battery", "Sound", "Network", "Settings…", "Quit Combo"])
             ] {
                 Localization.shared.selection = language
                 store.battery.hasInternalBattery = true

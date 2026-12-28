@@ -16,6 +16,8 @@ import IOKit.ps
     @Published var isCharging: Bool?
     @Published var isCharged: Bool?
     @Published var limitBlocked: Bool?
+    @Published private var estimatedMinutes: Int?
+    private var chargingRate = ChargingRate()
     @Published var chargeLimit: ChargeLimit = .unknown
     @Published var displayEnabled: Bool {
         didSet {
@@ -38,8 +40,15 @@ import IOKit.ps
     private var chargeLimitTimeout: DispatchWorkItem?
     var monitoringAvailable: Bool { batterySource != nil }
     var sourceText: String { onAC.map { $0 ? L("电源适配器") : L("电池") } ?? L("无法判断") }
-    var statusText: String {
-        batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked, limit: chargeLimit)
+    var statusText: String { chargeText(compact: false) }
+    var hoverStatus: String { chargeText(compact: true) }
+    private func chargeText(compact: Bool) -> String {
+        let estimate = chargingRate.estimate(level: level, limit: chargeLimit, now: Date().timeIntervalSince1970)
+        return batteryChargeText(onAC: onAC, charging: isCharging, charged: isCharged, limitBlocked: limitBlocked,
+                                 limit: chargeLimit, minutes: estimatedMinutes, estimate: estimate, compact: compact)
+    }
+    func resetChargingRate() {
+        chargingRate = ChargingRate()
     }
     func canRequestFullCharge(scene: Scene) -> Bool {
         canChargeToFull(scene: scene, onAC: onAC, charging: isCharging,
@@ -65,6 +74,7 @@ import IOKit.ps
         }
     }
     func refreshBattery() {
+        estimatedMinutes = nil
         level = nil; charging = false; plugged = false
         health = "未提供"
         onAC = nil; isCharging = nil; isCharged = nil; limitBlocked = nil
@@ -83,6 +93,11 @@ import IOKit.ps
                 if let source = d[kIOPSPowerSourceStateKey] as? String {
                     onAC = source == kIOPSACPowerValue ? true : source == kIOPSBatteryPowerValue ? false : nil
                 }
+                if onAC == false, isCharging == false {
+                    estimatedMinutes = d[kIOPSTimeToEmptyKey] as? Int
+                } else if onAC == true, isCharging == true {
+                    estimatedMinutes = d[kIOPSTimeToFullChargeKey] as? Int
+                }
                 charging = isCharging ?? false
                 plugged = onAC ?? false
                 if let healthValue = d[kIOPSBatteryHealthKey] as? String {
@@ -93,14 +108,27 @@ import IOKit.ps
         }
         let powerChanged = powerChange.update(onAC: onAC)
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        defer { if service != 0 { IOObjectRelease(service) } }
+        func property(_ key: String) -> Any? {
+            IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue()
+        }
         if service != 0 {
             detected = true
-            defer { IOObjectRelease(service) }
-            if let data = IORegistryEntryCreateCFProperty(service, "ChargerData" as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? [String: Any],
+            if let data = property("ChargerData") as? [String: Any],
                let reason = data["NotChargingReason"] as? NSNumber {
                 // Community-observed bit (OpenDente BatteryState); absent data stays unknown.
                 limitBlocked = reason.uint64Value & 0x1000000 != 0
             }
+        }
+        if service != 0, plugged, charging, isCharged != true, limitBlocked != true, level != nil,
+           let time = property("UpdateTime") as? TimeInterval {
+            let data = property("BatteryData") as? [String: Any]
+            // MaxCapacity can be a percentage. Only use full capacities expressed in mAh.
+            let capacity = data?["FullChargeCapacity"] as? Int ?? data?["NominalChargeCapacity"] as? Int
+                ?? property("AppleRawMaxCapacity") as? Int
+            chargingRate.record(milliamps: property("Amperage") as? Int, capacity: capacity, at: time)
+        } else {
+            resetChargingRate()
         }
         if hasInternalBattery != true, let detected { hasInternalBattery = detected }
         guard showsBattery else { onUpdate?(); return }
@@ -112,7 +140,8 @@ import IOKit.ps
         if powerChanged { onPowerChange?() }
     }
     private func refreshChargeLimit() {
-        guard chargeLimitProcess == nil else { return }
+        chargeLimitTimeout?.cancel()
+        if let previous = chargeLimitProcess, previous.isRunning { previous.terminate() }
         chargeLimit = .loading
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
