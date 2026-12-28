@@ -49,13 +49,17 @@ Open **Settings → Appearance → Icon Guide** to see what each part of your cu
 
 ## Getting started
 
+> These instructions cover the 1.4 development branch. The published 1.3.4 download does not include time estimates, local address copying, expanded tooltips, or global shortcuts.
+
 On first launch, click **Get Started** or press Return to finish the welcome guide. You can revisit it in **Settings → About → Getting started**.
 
 | Action | How |
 | --- | --- |
 | Open or close the overview | Click the Combo icon in the menu bar. Click again to close it. |
-| See details | Click **Battery**, **Wi-Fi**, or **Sound** in the overview. Press `Esc` to go back. |
+| See details | Click **Battery**, **Network**, or **Sound** in the overview. Press `Esc` to go back. |
 | Jump straight to a section | Right-click or Control-click the icon to open a detail page, go to Settings, or quit Combo. |
+| Read the status summary | Hover over the icon for battery, network, output, and recent headphone readings. Track and Wi-Fi names are hidden by default. Enable them in **Settings → Appearance**. |
+| Set global shortcuts | In **Settings → General**, record shortcuts for the overview and Sound. Hold at least one of ⌘, ⌥ or ⌃. Press Esc to cancel. Both are unassigned by default. |
 | Check headphone batteries | Hover over a battery ring in the overview to see its percentage. Open **Sound** to keep all percentages visible. |
 | Change preferences | Click the gear in the upper right. In **General**, choose English or Simplified Chinese and set whether Combo opens at login. In **Appearance**, choose a theme and customize playback bars and the low battery percentage. |
 
@@ -65,8 +69,8 @@ Closing Settings leaves Combo running in the menu bar. To free up space, follow 
 
 - **Media playback** — See the track, artwork, and source app. Pause, resume, skip tracks, or open the player. Available controls depend on what the player shares with macOS.
 - **Sound and AirPods** — Switch outputs, adjust volume, or mute audio. Scroll the device list with your trackpad and drag the slider to change volume. Supported earbuds report separate battery levels for each earbud and the case. On compatible AirPods, you can also switch noise control modes.
-- **Wi-Fi** — See whether your Mac is using Wi-Fi or Ethernet even without Location access. Grant access to see network names, nearby networks, signal strength, and security details. Select a network or Personal Hotspot to finish connecting in System Settings.
-- **Battery** — Check charging status, battery health, and the charge limit when available. Switch between supported energy modes. If a manual limit has paused charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later.
+- **Network** — Check the default connection and click a local IPv4 or IPv6 address to copy it. Neither action needs Location access. Grant access to see network names, nearby networks, signal strength, and security details. Select a network or Personal Hotspot to finish connecting in System Settings.
+- **Battery** — See estimated time remaining or time to full when macOS provides a reliable estimate. An uncertain charging target hides the estimate. Check charging status, battery health, and the charge limit when available. Switch between supported energy modes. If a manual limit has paused charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later.
 
 ### Interface preview
 
@@ -143,7 +147,7 @@ For implementation details in Chinese, see [Battery controls](docs/engineering/b
 
 **Why is the Wi-Fi name missing?**
 
-Turn on Wi-Fi and open Wi-Fi details in Combo. Choose **Allow Location Access…** the first time. If you previously declined, choose **Open Location Settings…** and enable access for Combo. When you return, Combo scans for nearby networks automatically.
+Turn on Wi-Fi and open **Network** in Combo. Choose **Allow Location Access…** the first time. If you previously declined, choose **Open Location Settings…** and enable access for Combo. When you return, Combo scans for nearby networks automatically.
 
 **Why is my player missing, or why aren’t the bars moving?**
 

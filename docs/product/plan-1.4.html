@@ -100,7 +100,7 @@ header,footer,.route a::after{display:none}
 main{margin:0}
 section{margin:0 0 20pt;padding:0;border:0;break-inside:avoid;overflow:visible}
 #plan{overflow:visible}
-#bat,#bar,#release{break-before:page}
+#bat,#bar,#release,#record{break-before:page}
 .top{margin:0 0 14pt;padding:0 0 14pt;border-bottom:2px solid #1659ca;background:none}
 .top,.top p,.top small{color:#173d76}
 h1{font-size:25pt}h2{font-size:16pt}h3{font-size:12pt;margin-top:11pt}
@@ -159,7 +159,7 @@ ul,ol{margin:0}li{margin:3pt 0}
 <main>
 <section id="plan">
 <div class="top">
-<div><small>基于 Combo 1.3.4　/　待实施</small>
+<div><small>基于 Combo 1.3.4　/　开发分支</small>
 <h1>1.4 功能落地计划</h1>
 <p>悬停菜单栏图标，查看预计续航、当前网络和声音输出。</p></div>
 <div class="estimate"><small>三项必做预计</small><b>6–9 人日</b><span>含快捷键共 8–12 人日</span></div>
@@ -275,9 +275,15 @@ ul,ol{margin:0}li{margin:3pt 0}
 <tr><td>全局体验</td><td>切换中英文、深浅外观、增强对比度、减少动态效果和 VoiceOver</td><td>面板内容可读、焦点可达，动效降级有效，读屏不随动画重复播报。</td></tr>
 <tr><td>性能与隐私</td><td>同机同负载下对 1.3.4 和候选版本各观察 10 分钟</td><td>记录 CPU、能耗和唤醒次数。空闲时无新增持续采样或网络请求，日志无真实名称和地址。</td></tr>
 </tbody></table>
-<h3>交付记录</h3>
-<p>按需求编号保存系统构建号、设备、输入条件、预期与实际结果、测试报告及脱敏截图。未测项目单独列出。更新产品行为、对应工程文档和中英文 README。若 KEY-01 延期，同步移除未交付的设置入口和发布说明。</p>
-<p class="note"><b>计划状态</b>　本文描述拟实施方案及工期估算，不代表功能已实现或测试已通过。正式打包和发版另行安排。</p>
+<h3 id="record">开发分支验证记录</h3>
+<p>2026 年 12 月 28 日，在 Apple Silicon、macOS 27.0.1（26A434）上验证 <code>feature/1.4</code>，代码版本 <code>e6ab74f</code>。使用锁定的本地 SwiftPM 依赖运行 <code>./verify.sh</code>。构建、98 项后台测试、双语资源、充电助手、签名和品牌检查均通过，无跳过。</p>
+<ul>
+<li><b>BAT-01</b>　模拟 272 分钟、未知值和上限暂停等输入通过。本机接电停在 80%，系统没有正数估算。实际放电和充电倒计时待验。</li>
+<li><b>NET-01</b>　本机读取到 IPv4 主接口与地址。IPv6 分流、地址失效和过滤用例使用模拟数据。真实扩展坞切换和剪贴板操作待验。</li>
+<li><b>BAR-01</b>　隐私默认值、长标题、无电池和电量过期用例通过。真实蓝牙切换及 VoiceOver 待验。</li>
+<li><b>KEY-01</b>　注册替身验证冲突、清除、重启与按键去重。已检查网络详情和快捷键的双语深浅色离屏渲染。真实全局按键、双屏焦点和全屏切换待验。</li>
+</ul>
+<p class="note"><b>发布前</b>　上表中的前台与硬件场景仍须逐项核对，并完成两版各 10 分钟的性能对照。本次未打包发布。</p>
 </section>
 </main>
 <footer><a href="roadmap.html#panel">← 查看 1.4 原始需求</a><a href="#plan">返回实施顺序 ↑</a></footer>
