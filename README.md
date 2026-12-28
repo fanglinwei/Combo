@@ -4,7 +4,7 @@
 
 <h1 align="center">Combo</h1>
 
-<p align="center"><strong>Battery, Wi-Fi, and sound. One menu bar icon.</strong></p>
+<p align="center"><strong>Battery, network, and sound. One menu bar icon.</strong></p>
 
 <p align="center">
   <a href="https://github.com/fanglinwei/Combo/releases"><img src="https://img.shields.io/badge/version-1.3.4-007EC6?style=flat-square" alt="Combo 1.3.4"></a>
@@ -19,6 +19,7 @@
 
 <p align="center">
   <a href="https://github.com/fanglinwei/Combo/releases/latest">Download</a> ·
+  <a href="#14-preview">New in 1.4</a> ·
   <a href="#getting-started">Getting started</a> ·
   <a href="#compatibility">Compatibility</a> ·
   <a href="#build-from-source">Build from source</a> ·
@@ -28,6 +29,23 @@
 Combo is a native macOS menu bar app. Check your Mac’s battery and network at a glance, then click to switch from speakers to AirPods, see how much charge each earbud has left, or skip a track without leaving your current app.
 
 **Apple Silicon · macOS 26 or later** · [Installation and updates](#requirements-and-installation)
+
+## 1.4 preview
+
+[Build from source](#build-from-source) to try these features. The current **1.3.4** release doesn’t include them yet.
+
+With the panel closed, rest the pointer on the Combo icon for about half a second to see the **hover summary**. It leaves keyboard focus in your current app and disappears when you move the pointer away or click the icon.
+
+| Light · Reading headphone batteries | Dark · Left and right battery levels |
+| :---: | :---: |
+| <img src="docs/assets/ui-1.4/hover-light.png" width="262" alt="Light hover summary with the artist and track above time to 80%, Wi-Fi name, output volume, and a pending headphone reading"> | <img src="docs/assets/ui-1.4/hover-dark.png" width="262" alt="Dark hover summary showing 40% output volume, 89% battery for the left earbud and 82% for the right"> |
+
+These screenshots use sample data. **Output** shows volume, while **Headphones** shows battery levels. Once you allow Bluetooth access, hovering refreshes the current headphones’ readings without opening the overview first.
+
+- **Now playing** — Animated bars, the artist, and the track title appear at the top of the summary. Long names scroll horizontally. Pausing hides the row.
+- **Battery estimates** — Check remaining runtime or time to full in the overview, Battery details, or the hover summary. If you set a manual charge limit such as 80%, Combo estimates how long it will take to reach it.
+- **Local addresses** — Open **Network → Local Addresses** and click an IPv4 or IPv6 address to copy it. **Copied** disappears after two seconds or as soon as you switch networks, even if the address stays the same.
+- **Global shortcuts** — In **Settings → General → Keyboard Shortcuts**, assign keys to **Show or Hide Overview** and **Open Sound Details**. Press the same shortcut again to close that panel.
 
 ## Reading the menu bar icon
 
@@ -49,8 +67,6 @@ Open **Settings → Appearance → Icon Guide** to see what each part of your cu
 
 ## Getting started
 
-> These instructions cover the 1.4 development branch. The published 1.3.4 download does not include time estimates, local address copying, expanded tooltips, or global shortcuts.
-
 On first launch, click **Get Started** or press Return to finish the welcome guide. You can revisit it in **Settings → About → Getting started**.
 
 | Action | How |
@@ -58,8 +74,8 @@ On first launch, click **Get Started** or press Return to finish the welcome gui
 | Open or close the overview | Click the Combo icon in the menu bar. Click again to close it. |
 | See details | Click **Battery**, **Network**, or **Sound** in the overview. Press `Esc` to go back. |
 | Jump straight to a section | Right-click or Control-click the icon to open a detail page, go to Settings, or quit Combo. |
-| Read the status summary | With the panel closed, rest the pointer on the Combo menu bar icon for half a second to see battery, network, output, and recent headphone readings. The first row shows the artist and title during playback. Long names scroll unless Reduce Motion is on. Wi-Fi names require location access. |
-| Set global shortcuts | In **Settings → General**, record shortcuts for the overview and Sound. Hold at least one of ⌘, ⌥ or ⌃. Press Esc to cancel. Both are unassigned by default. |
+| Read the status summary | Close the panel and hover over the menu bar icon for about half a second. When you’re using Wi-Fi and Location access is enabled, the summary shows the network name. |
+| Record a shortcut | Choose an action in **Settings → General → Keyboard Shortcuts**. Both shortcuts start unassigned. Hold at least one of ⌘, ⌥, or ⌃ and press another key. Press `Esc` to cancel. If the combination conflicts with another shortcut, Combo keeps your previous one. |
 | Check headphone batteries | Hover over a battery ring in the overview to see its percentage. Open **Sound** to keep all percentages visible. |
 | Change preferences | Click the gear in the upper right. In **General**, choose English or Simplified Chinese and set whether Combo opens at login. In **Appearance**, choose a theme and customize playback bars and the low battery percentage. |
 
@@ -69,8 +85,8 @@ Closing Settings leaves Combo running in the menu bar. To free up space, follow 
 
 - **Media playback** — See the track, artwork, and source app. Pause, resume, skip tracks, or open the player. Available controls depend on what the player shares with macOS.
 - **Sound and AirPods** — Switch outputs, adjust volume, or mute audio. Scroll the device list with your trackpad and drag the slider to change volume. Supported earbuds report separate battery levels for each earbud and the case. On compatible AirPods, you can also switch noise control modes.
-- **Network** — Check the default connection and click a local IPv4 or IPv6 address to copy it. Neither action needs Location access. Grant access to see network names, nearby networks, signal strength, and security details. Select a network or Personal Hotspot to finish connecting in System Settings.
-- **Battery** — See estimated time remaining or time to full when macOS provides a reliable estimate. An uncertain charging target hides the estimate. Check charging status, battery health, and the charge limit when available. Switch between supported energy modes. If a manual limit has paused charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later.
+- **Network** — See whether your Mac uses Wi-Fi or a wired connection by default. If IPv4 and IPv6 use different interfaces, Combo shows **Multiple Network Routes**. Open Network to see each route. You can view and copy local addresses without granting Location access. Combo doesn’t look up your public IP. Grant Location access to see Wi-Fi names, nearby networks, signal strength, and security details. Select a network or Personal Hotspot to finish connecting in System Settings.
+- **Battery** — Check charging status, battery health, and the charge limit when available. Switch between supported energy modes. If a manual limit has paused charging while plugged in, choose **Charge to Full Now**. macOS restores the limit later.
 
 ### Interface preview
 
@@ -149,9 +165,17 @@ For implementation details in Chinese, see [Battery controls](docs/engineering/b
 
 Turn on Wi-Fi and open **Network** in Combo. Choose **Allow Location Access…** the first time. If you previously declined, choose **Open Location Settings…** and enable access for Combo. When you return, Combo scans for nearby networks automatically.
 
+**Why are headphone battery levels missing even with Bluetooth access?**
+
+Make sure the headphones are the current audio output. Once Combo recognizes them, the **Headphones** row stays visible and shows **Reading…** while waiting for a reading. If the device can’t provide one, it shows **Battery Unavailable**. Separate readings for each earbud and the case depend on device support. To grant access for the first time, open **Sound** and click **Allow Bluetooth…**. Hovering never triggers a permission prompt.
+
+**Why does the summary only say “Charging” when I plug in?**
+
+When charging to 100%, Combo uses the time to full reported by macOS. For a lower manual limit, it estimates the time to that limit from the charging rate over the last three minutes. It needs at least 30 seconds of readings. If the rate fluctuates too much or the target is unclear, Combo shows only the charging status.
+
 **Why is my player missing, or why aren’t the bars moving?**
 
-The player needs to report playback to macOS. Muting audio or setting volume to zero replaces the bars with a mute symbol. Turning off playback animation shows volume dots. With Reduce Motion enabled in macOS, the bars stay still.
+The player needs to report playback to macOS. Muting audio or setting volume to zero shows a mute symbol at the bottom of the menu bar icon. Turning off the icon’s playback animation shows volume dots when sound is on. With Reduce Motion enabled in macOS, the bars stay still and long titles wrap in the hover summary.
 
 **How do I bring back hidden system icons?**
 
@@ -164,7 +188,7 @@ Open **System Settings → Menu Bar** and reselect the icons you want. Quitting 
 Use a full Xcode installation with the macOS 26 SDK or later. The project uses Swift, SwiftUI, AppKit, and bundled Objective-C/C helpers. Swift Package Manager provides Sparkle 2.10.0 for software updates.
 
 ```sh
-git clone https://github.com/fanglinwei/Combo.git
+git clone --branch feature/1.4 https://github.com/fanglinwei/Combo.git
 cd Combo
 open Combo.xcodeproj
 ```
