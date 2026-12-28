@@ -36,9 +36,9 @@ Combo is a native macOS menu bar app. Check your Mac’s battery and network at 
 
 With the panel closed, rest the pointer on the Combo icon for about half a second to see the **hover summary**. It leaves keyboard focus in your current app and disappears when you move the pointer away or click the icon.
 
-| Light · Reading headphone batteries | Dark · Left and right battery levels |
+| Light · Simplified Chinese | Dark · English |
 | :---: | :---: |
-| <img src="docs/assets/ui-1.4/hover-light.png" width="262" alt="Light hover summary with the artist and track above time to 80%, Wi-Fi name, output volume, and a pending headphone reading"> | <img src="docs/assets/ui-1.4/hover-dark.png" width="262" alt="Dark hover summary showing 40% output volume, 89% battery for the left earbud and 82% for the right"> |
+| <img src="docs/assets/ui-1.4/hover-light.png" width="262" alt="Light hover summary with the artist and track above time to 80%, Wi-Fi name, output volume, and battery levels for each earbud"> | <img src="docs/assets/ui-1.4/hover-dark.png" width="262" alt="Dark hover summary showing 40% output volume, 89% battery for the left earbud and 82% for the right"> |
 
 These screenshots use sample data. **Output** shows volume, while **Headphones** shows battery levels. Once you allow Bluetooth access, hovering refreshes the current headphones’ readings without opening the overview first.
 
