@@ -34,15 +34,25 @@ extension IntegrationTests {
             #expect(abs(HoverPlayback.offset(elapsed: 2.2, width: 252) + 28) < 0.01)
             #expect(HoverPlayback.offset(elapsed: 11.2, width: 252) == 0)
             #expect(IconRenderer.playbackBarHeight(0, phase: 0.25) > IconRenderer.playbackBarHeight(0, phase: 0.75))
+            let previousLanguage = Localization.shared.selection
+            defer { Localization.shared.selection = previousLanguage }
             for dark in [false, true] {
+                Localization.shared.selection = dark ? .english : .simplifiedChinese
+                func status(compact: Bool) -> String {
+                    batteryChargeText(onAC: true, charging: true, charged: false, limitBlocked: false,
+                                      limit: .value(80), minutes: 147, estimate: .minutes(87), compact: compact)
+                }
+                #expect(status(compact: false) == (dark ? "About 1 hour 27 minutes to 80%" : "预计 1 小时 27 分钟后充至 80%"))
+                let battery = "52% · " + status(compact: true)
+                #expect(battery == (dark ? "52% · ~1h27m to 80%" : "52% · 约 1小时27分至80%"))
                 let track = dark ? "Alice Lee – Midnight Sky (Live from Studio A)" : "林晓 – 清晨的街道"
                 let summary = MenuBarSummary(track: track, rows: dark ? [
-                    .init(kind: .battery, title: "Battery", value: "85% · 4h32m left"),
+                    .init(kind: .battery, title: "Battery", value: battery),
                     .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio"),
                     .init(kind: .output(muted: false, volume: "40%"), title: "Output", value: "Studio Conference Headphones Pro"),
                     .init(kind: .headphones, title: "Headphones", value: "L 89% · R 82%"),
                 ] : [
-                    .init(kind: .battery, title: "电量", value: "85% · 剩 4小时32分"),
+                    .init(kind: .battery, title: "电量", value: battery),
                     .init(kind: .network("Wi-Fi"), title: "网络", value: "客厅的 Wi-Fi"),
                     .init(kind: .output(muted: false, volume: "40%"), title: "输出", value: "AirPods Pro")
                 ])

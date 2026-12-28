@@ -237,6 +237,7 @@ enum SystemPermissionAlert {
                 Task { @MainActor in
                     self?.screenActive = active
                     self?.mediaPlayback.setEnabled(active)
+                    self?.battery.resetChargingRate()
                     if active { self?.audio.invalidateRoute(); self?.refresh() }
                 }
             })

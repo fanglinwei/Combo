@@ -656,7 +656,10 @@
 "%lld小时" = "%lldh";
 "%lld分" = "%lldm";
 "剩 %@" = "%@ left";
-"%@后充满" = "Full in %@";
+"约 %@充满" = "Full in ~%@";
+"约 %@至%lld%%" = "~%@ to %lld%%";
+"预计 %@后充至 %lld%%" = "About %@ to %lld%%";
+"正在估算充电时间" = "Estimating charge time";
 "充电中" = "Charging";
 "已达上限" = "At limit";
 "已充满" = "Full";

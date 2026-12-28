@@ -286,26 +286,80 @@ func parseChargeLimit(_ output: String) -> ChargeLimit {
     return limits.count == 1 ? .value(limits.first!) : .conflicting
 }
 
+// Use independent battery updates. Reopening the panel must not make one reading look stable.
+struct ChargingRate {
+    enum Estimate: Equatable { case measuring, minutes(Int) }
+    private var samples: [(time: TimeInterval, fractionPerHour: Double)] = []
+    private static let window: TimeInterval = 180
+
+    mutating func record(milliamps: Int?, capacity: Int?, at time: TimeInterval) {
+        guard let milliamps, (1...30_000).contains(milliamps),
+              let capacity, (100...30_000).contains(capacity), time.isFinite else {
+            samples.removeAll()
+            return
+        }
+        samples.removeAll { !(0...Self.window).contains(time - $0.time) }
+        if let last = samples.last, time - last.time < 10 { return }
+        samples.append((time, Double(milliamps) / Double(capacity)))
+    }
+
+    func estimate(level: Double?, limit: ChargeLimit, now: TimeInterval) -> Estimate? {
+        guard let level, (0..<1).contains(level) else { return nil }
+        let target: Int
+        switch limit {
+        case .none: target = 100
+        case .value(let value): target = value
+        default: return nil
+        }
+        let remaining = Double(target) / 100 - level
+        let recent = samples.filter { (0...Self.window).contains(now - $0.time) }
+        guard remaining > 0, let first = recent.first, let last = recent.last else { return nil }
+        guard last.time - first.time >= 30 else { return .measuring }
+        // Never extrapolate through the final charge taper. macOS owns the time to full.
+        guard target < 100 else { return nil }
+        let rates = recent.map(\.fractionPerHour)
+        guard let low = rates.min(), let high = rates.max(), high <= low * 1.5 else { return nil }
+        let average = rates.reduce(0, +) / Double(rates.count)
+        let minutes = remaining * 60 / average
+        guard minutes <= 24 * 60 else { return nil }
+        return .minutes(max(1, Int(minutes.rounded())))
+    }
+}
+
 func batteryChargeText(onAC: Bool?, charging: Bool?, charged: Bool?, limitBlocked: Bool?,
-                       limit: ChargeLimit, minutes: Int? = nil, compact: Bool = false) -> String {
+                       limit: ChargeLimit, minutes: Int? = nil, estimate: ChargingRate.Estimate? = nil,
+                       compact: Bool = false) -> String {
     guard let onAC else { return compact ? "" : L("充电状态无法判断") }
-    // IOKit gives time to full, not time to a manual charge limit.
-    if let minutes, minutes > 0, charging == onAC, charged != true, limitBlocked != true,
-       !onAC || limit == .none || limit == .value(100) {
+    let durationMinutes: Int?
+    var target: Int?
+    if !onAC || limit == .none || limit == .value(100) {
+        durationMinutes = minutes
+    } else if case .value(let value) = limit, case .minutes(let predicted) = estimate {
+        target = value
+        durationMinutes = predicted
+    } else {
+        durationMinutes = nil
+    }
+    if let minutes = durationMinutes, minutes > 0, charging == onAC, charged != true, limitBlocked != true {
         let hours = minutes / 60, remainder = minutes % 60
         if compact {
             let duration = (hours > 0 ? L("\(hours)小时") : "") + (remainder > 0 ? L("\(remainder)分") : "")
-            return onAC ? L("\(duration)后充满") : L("剩 \(duration)")
+            if let target { return L("约 \(duration)至\(target)%") }
+            return onAC ? L("约 \(duration)充满") : L("剩 \(duration)")
         }
         var parts: [String] = []
         if hours > 0 { parts.append(hours == 1 ? L("1 小时") : L("\(hours) 小时")) }
         if remainder > 0 { parts.append(remainder == 1 ? L("1 分钟") : L("\(remainder) 分钟")) }
         let duration = parts.joined(separator: " ")
+        if let target { return L("预计 \(duration)后充至 \(target)%") }
         return onAC ? L("预计 \(duration)后充满") : L("预计可用 \(duration)")
     }
     if !onAC { return compact ? "" : L("正在使用电池") }
     guard let charging else { return compact ? "" : L("充电状态无法判断") }
-    if charging { return compact ? L("充电中") : L("正在充电") }
+    if charging {
+        if compact { return L("充电中") }
+        return estimate == .measuring ? L("正在估算充电时间") : L("正在充电")
+    }
     if limitBlocked == true {
         if compact { return L("已达上限") }
         if case .value(let value) = limit { return L("已充电至 \(value)% 上限") }
