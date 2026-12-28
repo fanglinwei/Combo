@@ -11,6 +11,7 @@ extension IntegrationTests {
             let store = Store(monitorsSystem: false)
             defer { store.stop() }
             store.wifi.powerOn = false
+            UserDefaults.standard.set(true, forKey: OnboardingState.completedKey)
             let addresses = [LocalAddress(version: "IPv4", interface: "en0", value: "192.0.2.100"),
                              LocalAddress(version: "IPv6", interface: "en1", value: "2001:db8:1234:5678:1234:5678:abcd:1234")]
             for language in [AppLanguage.simplifiedChinese, .english] {
@@ -32,6 +33,16 @@ extension IntegrationTests {
                     #expect(image.width == 540 && (280...620).contains(image.height))
                     let png = try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
                     Attachment.record(png, named: "network-keys-\(language.rawValue)-\(dark ? "dark" : "light").png")
+                    let appearance = SettingsView(store: store, page: .appearance) { _ in }
+                        .frame(width: SettingsLayout.width, height: 760).background(palette.canvasTop)
+                        .environment(\.colorScheme, dark ? .dark : .light)
+                    let hosting = NSHostingView(rootView: appearance)
+                    hosting.setFrameSize(hosting.fittingSize)
+                    hosting.layoutSubtreeIfNeeded()
+                    let bitmap = try #require(hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds))
+                    hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+                    let data = try #require(bitmap.representation(using: .png, properties: [:]))
+                    Attachment.record(data, named: "appearance-\(language.rawValue)-\(dark ? "dark" : "light").png")
                 }
             }
         }

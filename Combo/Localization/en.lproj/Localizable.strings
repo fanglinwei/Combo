@@ -653,10 +653,13 @@
 "已复制" = "Copied";
 "复制地址" = "Copy Address";
 "复制失败，请重试。" = "Could not copy. Try again.";
-"显示曲目和网络名称" = "Show Track and Network Names";
-"仅用于菜单栏悬停提示和读屏。" = "Only in the menu bar tooltip and its accessibility label.";
-"将开启播放动效与低电量显示，并隐藏悬停提示中的曲目和网络名称。" = "Playback animation and low-battery display will be enabled. Track and network names will be hidden in the tooltip.";
-"将开启播放动效，并隐藏悬停提示中的曲目和网络名称。" = "Playback animation will be enabled. Track and network names will be hidden in the tooltip.";
+"悬停时显示 Wi-Fi 名称" = "Show Wi-Fi Name on Hover";
+"需要定位权限。关闭后读屏也会隐藏网络名。" = "Requires location access. Turning this off also hides the name from VoiceOver.";
+"悬停时显示曲目名称" = "Show Track Name on Hover";
+"仅在播放时显示。关闭后读屏也会隐藏曲名。" = "Only during playback. Turning this off also hides the title from VoiceOver.";
+"将开启播放动效与低电量显示。悬停时显示已授权的 Wi-Fi 名称，隐藏曲目名称。" = "Playback animation and low-battery display will be enabled. On hover, Wi-Fi names will appear with location access and track names will be hidden.";
+"将开启播放动效。悬停时显示已授权的 Wi-Fi 名称，隐藏曲目名称。" = "Playback animation will be enabled. On hover, Wi-Fi names will appear with location access and track names will be hidden.";
+"未连接网络" = "Not connected to a network";
 "耳机" = "Headphones";
 "正在播放" = "Now Playing";
 "快捷键" = "Keyboard Shortcuts";

@@ -223,16 +223,16 @@ ul,ol{margin:0}li{margin:3pt 0}
 <div class="heading"><h2>菜单栏悬停摘要</h2><small>依赖 BAT-01 与 NET-01</small></div>
 <p class="intro">面板关闭时，指针停在图标上约半秒后显示摘要。移开或点击即收起，提示不抢焦点。顺序固定为电池、网络、声音输出、耳机电量、播放曲目。没有有效内容的可选行直接省略。下方展示同一台 Mac 的两种状态。</p>
 <div class="example">
-<div><b>默认 · 隐藏网络名与曲目</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>耳机　左 82% · 右 80% · 盒 65%</span></div>
-<div><b>开启名称显示 · 耳机读数已过期</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Studio · Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>播放　晨间播客</span></div>
+<div><b>默认 · 已允许定位</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Studio</span><span>输出　AirPods Pro · 38%</span><span>耳机　左 82% · 右 80% · 盒 65%</span></div>
+<div><b>开启曲名、关闭网络名 · 耳机读数已过期</b><span>电池　76% · 预计可用 4 小时 32 分钟</span><span>网络　Wi-Fi</span><span>输出　AirPods Pro · 38%</span><span>播放　晨间播客</span></div>
 </div>
 <ol>
 <li><b>组合文本。</b>由 Store 从已有状态生成摘要，保留供电和输出切换事件的短提示。输出设备名称在事件结束后继续显示。静音、未知音量和设备自行调节分别显示“静音”“—”“由设备控制”。</li>
-<li><b>控制名称。</b>设置 → 外观增加“显示曲目和网络名称”，默认关，重启保留，恢复默认显示设置时关闭。仅作用于悬停及其读屏信息。收到网络变化事件时，即使面板已关也要让旧网络名失效。名称折成单行，超出 32 个字符时截断并计入省略号。只显示当前播放的曲目，撤销定位授权时清除网络名。</li>
+<li><b>控制名称。</b>设置 → 外观提供“悬停时显示 Wi-Fi 名称”（默认开）和“悬停时显示曲目名称”（默认关），独立保存并随显示偏好重置。已授权且主路径是 Wi-Fi 时直接显示网络名，读不到名称时显示 Wi-Fi。仅作用于悬停及其读屏信息。收到网络变化事件时，即使面板已关也要让旧网络名失效。名称折成单行，超出 32 个字符时截断并计入省略号。只显示当前播放的曲目，撤销定位授权时清除网络名。</li>
 <li><b>保持时效。</b>关闭面板照常停止蓝牙读取。只保留同一输出设备最近一次有效电量，按原始读取时刻满 15 秒即移除，使用一次性到期更新。切换设备、撤销授权或休眠立即清除。没有有效读数时不主动查询。</li>
 <li><b>更新提示。</b>用 <code>NSTrackingArea</code> 监听进出，用不激活应用的 <code>NSPanel</code> 显示摘要。只在数据、时效、偏好或语言改变时更新内容与辅助功能标签。避免在 <code>drawIcon()</code> 的每帧拼接长文本。演示图标继续使用示例状态，不混入真实曲名或网络名。</li>
 </ol>
-<p class="pass"><b>验收</b>　关闭名称显示后，提示和读屏均不泄露名称。切换 AirPods 3 秒后仍能看到输出名。无电池时不出现电池行。反复悬停不触发扫描、权限弹窗或播放器启动。</p>
+<p class="pass"><b>验收</b>　分别关闭两个开关后，提示和读屏均隐藏对应名称。切换 AirPods 3 秒后仍能看到输出名。无电池时不出现电池行。反复悬停不触发扫描、权限弹窗或播放器启动。</p>
 <p class="files"><b>改动与测试</b>　<code>AppDelegate.swift</code>、<code>Store.swift</code>、<code>State.swift</code>、<code>SettingsView.swift</code>、<code>AudioStore.swift</code> 与 <code>AirPodsControl.swift</code>。在 <code>StateTests</code>、<code>SettingsPreferencesTests</code> 和 <code>AirPodsTests</code> 检查隐私、恢复默认和 15 秒边界。</p>
 </section>
 

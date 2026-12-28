@@ -26,13 +26,13 @@ extension IntegrationTests {
             for dark in [false, true] {
                 let summary = MenuBarSummary(hint: "", rows: dark ? [
                     .init(kind: .battery, title: "Battery", value: "85% · 4 hr 32 min left"),
-                    .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio · Wi-Fi"),
+                    .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio"),
                     .init(kind: .output(muted: false), title: "Output", value: "AirPods Pro · 40%"),
                     .init(kind: .headphones, title: "Headphones", value: "L 89% · R 82%"),
                     .init(kind: .track, title: "Now Playing", value: "Midnight Sky (Live from Studio A)")
                 ] : [
                     .init(kind: .battery, title: "电量", value: "85% · 预计可用 4 小时 32 分钟"),
-                    .init(kind: .network("Wi-Fi"), title: "网络", value: "Wi-Fi"),
+                    .init(kind: .network("Wi-Fi"), title: "网络", value: "客厅的 Wi-Fi"),
                     .init(kind: .output(muted: false), title: "输出", value: "AirPods Pro · 40%")
                 ])
                 let view = MenuBarSummaryView(summary: summary).environment(\.colorScheme, dark ? .dark : .light)

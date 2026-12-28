@@ -9,9 +9,8 @@ extension IntegrationTests {
         @Test @MainActor
         func testHoverPrivacyAndLiveOutput() throws {
             let defaults = UserDefaults.standard
-            let previous = defaults.object(forKey: "showHoverNames")
-            defer { defaults.set(previous, forKey: "showHoverNames") }
-            defaults.removeObject(forKey: "showHoverNames")
+            defaults.removeObject(forKey: "showHoverWiFiName")
+            defaults.removeObject(forKey: "showHoverTrackName")
             let store = Store(monitorsSystem: false)
             defer { store.stop() }
             store.live = Snapshot(battery: 0.76, network: "Wi-Fi", volume: 0.38, output: "Headphones", playing: true)
@@ -19,14 +18,18 @@ extension IntegrationTests {
             store.mediaTrack = MediaTrack(title: "Song\n" + String(repeating: "🎧", count: 50), artist: "", source: "",
                                           bundleIdentifier: nil, playing: true, artwork: nil)
             func summary() -> String { store.menuBarSummary.accessibilityLabel }
-            #expect(!store.showHoverNames && !summary().contains("Song"))
+            #expect(store.showHoverWiFiName && !store.showHoverTrackName)
+            #expect(!summary().contains("Song") && !summary().contains("Private"))
             #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
             #expect(summary().contains("Headphones") && summary().contains("38%"))
             #expect(summary().contains("76%"))
-            store.showHoverNames = true
-            #expect(defaults.bool(forKey: "showHoverNames"))
+            store.showHoverWiFiName = false
+            store.showHoverTrackName = true
+            let restored = Store(monitorsSystem: false)
+            defer { restored.stop() }
+            #expect(!restored.showHoverWiFiName && restored.showHoverTrackName)
             #expect(summary().contains("Song " + String(repeating: "🎧", count: 26) + "…"))
-            #expect(!summary().contains("Private"), "Location permission is required independently of the name preference")
+            #expect(!summary().contains("Private"))
             store.live.playing = false
             store.battery.hasInternalBattery = false
             #expect(!summary().contains("Song") && !summary().contains("76%"))
@@ -35,6 +38,9 @@ extension IntegrationTests {
             store.scene = .live
             store.live.volume = nil
             #expect(summary().contains("—"))
+            store.resetDisplay()
+            #expect(store.showHoverWiFiName && !store.showHoverTrackName)
+            #expect(defaults.bool(forKey: "showHoverWiFiName") && !defaults.bool(forKey: "showHoverTrackName"))
         }
 
         @Test

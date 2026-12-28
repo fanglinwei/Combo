@@ -110,7 +110,7 @@ struct SettingsView: View {
             Button(L("取消"), role: .cancel) {}
             Button(L("恢复")) { store.resetDisplay() }
         } message: {
-            Text(battery.showsBattery ? L("将开启播放动效与低电量显示，并隐藏悬停提示中的曲目和网络名称。") : L("将开启播放动效，并隐藏悬停提示中的曲目和网络名称。"))
+            Text(battery.showsBattery ? L("将开启播放动效与低电量显示。悬停时显示已授权的 Wi-Fi 名称，隐藏曲目名称。") : L("将开启播放动效。悬停时显示已授权的 Wi-Fi 名称，隐藏曲目名称。"))
         }
         .environment(\.comboPalette, palette)
     }
@@ -186,8 +186,11 @@ struct SettingsView: View {
                 SettingsGroup {
                     SettingsToggleRow(title: L("播放时显示动态音柱"), detail: L("固定节奏，不录音"), isOn: $store.animate).padding(.vertical, 12)
                     separator
-                    SettingsToggleRow(title: L("显示曲目和网络名称"), detail: L("仅用于菜单栏悬停提示和读屏。"),
-                                      isOn: $store.showHoverNames).padding(.vertical, 12)
+                    SettingsToggleRow(title: L("悬停时显示 Wi-Fi 名称"), detail: L("需要定位权限。关闭后读屏也会隐藏网络名。"),
+                                      isOn: $store.showHoverWiFiName).padding(.vertical, 12)
+                    separator
+                    SettingsToggleRow(title: L("悬停时显示曲目名称"), detail: L("仅在播放时显示。关闭后读屏也会隐藏曲名。"),
+                                      isOn: $store.showHoverTrackName).padding(.vertical, 12)
                     if battery.showsBattery {
                         separator
                         SettingsToggleRow(title: L("低电量时显示百分比"), detail: L("电量低于 20% 时，优先显示电量百分比。"),

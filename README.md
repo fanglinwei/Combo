@@ -58,7 +58,7 @@ On first launch, click **Get Started** or press Return to finish the welcome gui
 | Open or close the overview | Click the Combo icon in the menu bar. Click again to close it. |
 | See details | Click **Battery**, **Network**, or **Sound** in the overview. Press `Esc` to go back. |
 | Jump straight to a section | Right-click or Control-click the icon to open a detail page, go to Settings, or quit Combo. |
-| Read the status summary | With the panel closed, rest the pointer on the Combo menu bar icon for half a second to see battery, network, output, and recent headphone readings. Track and Wi-Fi names are hidden by default. Enable them in **Settings → Appearance**. |
+| Read the status summary | With the panel closed, rest the pointer on the Combo menu bar icon for half a second to see battery, network, output, and recent headphone readings. With location access, the current Wi-Fi name appears by default. Track names are hidden by default. Change each option in **Settings → Appearance**. |
 | Set global shortcuts | In **Settings → General**, record shortcuts for the overview and Sound. Hold at least one of ⌘, ⌥ or ⌃. Press Esc to cancel. Both are unassigned by default. |
 | Check headphone batteries | Hover over a battery ring in the overview to see its percentage. Open **Sound** to keep all percentages visible. |
 | Change preferences | Click the gear in the upper right. In **General**, choose English or Simplified Chinese and set whether Combo opens at login. In **Appearance**, choose a theme and customize playback bars and the low battery percentage. |

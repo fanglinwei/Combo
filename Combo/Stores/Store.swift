@@ -53,8 +53,11 @@ enum SystemPermissionAlert {
     private var sceneStarted = ProcessInfo.processInfo.systemUptime
     private var sceneExpiry: Task<Void, Never>?
     @Published var animate: Bool { didSet { UserDefaults.standard.set(animate, forKey: "animate") } }
-    @Published var showHoverNames = UserDefaults.standard.bool(forKey: "showHoverNames") {
-        didSet { UserDefaults.standard.set(showHoverNames, forKey: "showHoverNames") }
+    @Published var showHoverWiFiName = UserDefaults.standard.object(forKey: "showHoverWiFiName") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showHoverWiFiName, forKey: "showHoverWiFiName") }
+    }
+    @Published var showHoverTrackName = UserDefaults.standard.bool(forKey: "showHoverTrackName") {
+        didSet { UserDefaults.standard.set(showHoverTrackName, forKey: "showHoverTrackName") }
     }
     private var summaryUpdates: AnyCancellable?
     let shortcuts = GlobalShortcuts()
@@ -106,10 +109,7 @@ enum SystemPermissionAlert {
         if state.showsBattery {
             rows.append(.init(kind: .battery, title: L("电量"), value: state.batteryText + " · " + battery.statusText))
         }
-        var networkText = LKey(state.network)
-        if showHoverNames, state.network == "Wi-Fi", wifi.nameAccess, let ssid = wifi.currentSSID, !ssid.isEmpty {
-            networkText = hoverName(ssid) + " · " + networkText
-        }
+        let networkText = wifi.hoverTitle(route: state.network, showName: showHoverWiFiName)
         rows.append(.init(kind: .network(state.network), title: L("网络"), value: networkText))
         let volume = state.silenced ? L("静音") : state.volume == nil && !audio.deviceControlsVolume ? "—" : state.volumeText
         rows.append(.init(kind: .output(muted: state.silenced), title: L("输出"), value: hoverName(state.output.string) + " · " + volume))
@@ -121,7 +121,7 @@ enum SystemPermissionAlert {
                 rows.append(.init(kind: .headphones, title: L("耳机"), value: readings.joined(separator: " · ")))
             }
         }
-        if showHoverNames, state.playing, let track = mediaTrack, track.playing, !track.title.isEmpty {
+        if showHoverTrackName, state.playing, let track = mediaTrack, track.playing, !track.title.isEmpty {
             rows.append(.init(kind: .track, title: L("正在播放"), value: hoverName(track.title)))
         }
         return MenuBarSummary(hint: state.centerHintText, rows: rows)
@@ -320,7 +320,8 @@ enum SystemPermissionAlert {
         login = SMAppService.mainApp.status == .enabled
     }
     func resetDisplay() {
-        showHoverNames = false
+        showHoverWiFiName = true
+        showHoverTrackName = false
         animate = true
         if battery.showsBattery { battery.displayEnabled = true }
     }

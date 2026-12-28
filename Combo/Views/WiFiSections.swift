@@ -80,6 +80,8 @@ struct PersonalHotspotSection: View {
 
 func networkGlyph(_ route: String) -> String {
     switch route {
+    case "无可用路径": "wifi.exclamationmark"
+    case "Wi-Fi 已关闭": "wifi.slash"
     case "有线网络": "cable.connector"
     case "多条网络路径": "network"
     default: "wifi"

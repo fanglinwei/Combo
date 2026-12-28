@@ -41,6 +41,15 @@ extension IntegrationTests {
                 let wifi = WiFiControl(location: location, observesLocationAuthorization: false)
                 var settings = 0
                 wifi.powerOn = true
+                wifi.currentSSID = "Studio"
+                #expect(wifi.hoverTitle(route: "Wi-Fi", showName: true) == (status == .authorizedAlways ? "Studio" : "Wi-Fi"))
+                #expect(wifi.hoverTitle(route: "Wi-Fi", showName: false) == "Wi-Fi")
+                #expect(wifi.hoverTitle(route: "有线网络", showName: true) == L("有线网络"))
+                #expect(wifi.hoverTitle(route: "多条网络路径", showName: true) == L("多条网络路径"))
+                #expect(wifi.hoverTitle(route: "无可用路径", showName: true) == L("未连接网络"))
+                wifi.currentSSID = "  "
+                #expect(wifi.hoverTitle(route: "Wi-Fi", showName: true) == "Wi-Fi")
+                #expect(location.requests == 0)
                 // An in-flight scan cannot hide a newly revoked permission.
                 wifi.busy = status == .denied
                 let feedback = WiFiSection.feedback(wifi: wifi, systemMessage: "System error", openLocationSettings: { settings += 1 })

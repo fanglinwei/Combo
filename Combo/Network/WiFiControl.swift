@@ -107,6 +107,15 @@ struct WiFiChoice: Identifiable {
     var canScan: Bool { powerOn == true && nameAccess }
     var scanFailed: Bool { !scanError.isEmpty }
 
+    func hoverTitle(route: String, showName: Bool) -> String {
+        if route == "无可用路径" || route == "Wi-Fi 已关闭" { return L("未连接网络") }
+        guard route == "Wi-Fi", showName, nameAccess, powerOn == true,
+              let currentSSID, !currentSSID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return LKey(route)
+        }
+        return hoverName(currentSSID)
+    }
+
     func summary(route: String) -> (title: String, detail: String?) {
         if route == "Wi-Fi" {
             guard powerOn != nil else { return (L("Wi‑Fi 不可用"), nil) }
