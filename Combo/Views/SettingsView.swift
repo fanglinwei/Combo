@@ -110,7 +110,7 @@ struct SettingsView: View {
             Button(L("取消"), role: .cancel) {}
             Button(L("恢复")) { store.resetDisplay() }
         } message: {
-            Text(battery.showsBattery ? L("将开启播放动效与低电量显示。其他偏好保持不变。") : L("将开启播放动效。其他偏好保持不变。"))
+            Text(battery.showsBattery ? L("将开启播放动效与低电量显示，并隐藏悬停提示中的曲目和网络名称。") : L("将开启播放动效，并隐藏悬停提示中的曲目和网络名称。"))
         }
         .environment(\.comboPalette, palette)
     }
@@ -185,6 +185,9 @@ struct SettingsView: View {
                     .background(palette.inset, in: RoundedRectangle(cornerRadius: 14))
                 SettingsGroup {
                     SettingsToggleRow(title: L("播放时显示动态音柱"), detail: L("固定节奏，不录音"), isOn: $store.animate).padding(.vertical, 12)
+                    separator
+                    SettingsToggleRow(title: L("显示曲目和网络名称"), detail: L("仅用于菜单栏悬停提示和读屏。"),
+                                      isOn: $store.showHoverNames).padding(.vertical, 12)
                     if battery.showsBattery {
                         separator
                         SettingsToggleRow(title: L("低电量时显示百分比"), detail: L("电量低于 20% 时，优先显示电量百分比。"),

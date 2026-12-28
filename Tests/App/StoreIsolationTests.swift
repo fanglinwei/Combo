@@ -6,6 +6,36 @@ import Combine
 
 extension IntegrationTests {
     struct StoreIsolationTests {
+        @Test @MainActor
+        func testHoverPrivacyAndLiveOutput() throws {
+            let defaults = UserDefaults.standard
+            let previous = defaults.object(forKey: "showHoverNames")
+            defer { defaults.set(previous, forKey: "showHoverNames") }
+            defaults.removeObject(forKey: "showHoverNames")
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            store.live = Snapshot(battery: 0.76, network: "Wi-Fi", volume: 0.38, output: "Headphones", playing: true)
+            store.wifi.currentSSID = "Private"
+            store.mediaTrack = MediaTrack(title: "Song\n" + String(repeating: "🎧", count: 50), artist: "", source: "",
+                                          bundleIdentifier: nil, playing: true, artwork: nil)
+            #expect(!store.showHoverNames && !store.menuBarSummary.contains("Song"))
+            #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
+            #expect(store.menuBarSummary.contains("Headphones") && store.menuBarSummary.contains("38%"))
+            #expect(store.menuBarSummary.contains("76%"))
+            store.showHoverNames = true
+            #expect(defaults.bool(forKey: "showHoverNames"))
+            #expect(store.menuBarSummary.contains("Song " + String(repeating: "🎧", count: 26) + "…"))
+            #expect(!store.menuBarSummary.contains("Private"), "Location permission is required independently of the name preference")
+            store.live.playing = false
+            store.battery.hasInternalBattery = false
+            #expect(!store.menuBarSummary.contains("Song") && !store.menuBarSummary.contains("76%"))
+            store.scene = .music
+            #expect(!store.menuBarSummary.contains("Headphones"))
+            store.scene = .live
+            store.live.volume = nil
+            #expect(store.menuBarSummary.contains("—"))
+        }
+
         @Test
         @MainActor
         func testNetworkWarningInterruptsPassiveHintsOnly() {

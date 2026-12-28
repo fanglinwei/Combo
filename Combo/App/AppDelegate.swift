@@ -117,7 +117,7 @@ final class ComboPanel: NSPanel {
         buildApplicationMenu()
         #endif
         settings?.title = L("Combo 设置")
-        drawIcon()
+        updateIcon()
     }
     func updateIcon() {
         guard status != nil else { return }
@@ -129,6 +129,11 @@ final class ComboPanel: NSPanel {
                                 reducedMotion: s.reducedMotion || store.reduceMotion, active: store.screenActive)
         panelHighlight.update(active: store.panelVisible, animate: store.animate, at: now,
                               reducedMotion: s.reducedMotion || store.reduceMotion)
+        let description = store.menuBarSummary
+        if status.button?.toolTip != description {
+            status.button?.toolTip = description
+            status.button?.setAccessibilityLabel(description)
+        }
         drawIcon()
     }
     func drawIcon() {
@@ -154,11 +159,6 @@ final class ComboPanel: NSPanel {
         status.button?.image = image
         let highlight = panelHighlight.value(at: now)
         status.button?.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.22 * highlight).cgColor
-        let description = (store.scene == .live ? "" : L("演示 · ")) + s.statusDescription
-        if status.button?.toolTip != description {
-            status.button?.toolTip = description
-            status.button?.setAccessibilityLabel(description)
-        }
     }
     @objc func statusItemClicked() {
         if let event = NSApp.currentEvent,

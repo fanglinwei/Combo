@@ -653,3 +653,9 @@
 "已复制" = "Copied";
 "复制地址" = "Copy Address";
 "复制失败，请重试。" = "Could not copy. Try again.";
+"显示曲目和网络名称" = "Show Track and Network Names";
+"仅用于菜单栏悬停提示和读屏。" = "Only in the menu bar tooltip and its accessibility label.";
+"将开启播放动效与低电量显示，并隐藏悬停提示中的曲目和网络名称。" = "Playback animation and low-battery display will be enabled. Track and network names will be hidden in the tooltip.";
+"将开启播放动效，并隐藏悬停提示中的曲目和网络名称。" = "Playback animation will be enabled. Track and network names will be hidden in the tooltip.";
+"耳机" = "Headphones";
+"正在播放" = "Now Playing";

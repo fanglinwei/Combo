@@ -57,6 +57,7 @@
               {
                 "name": "StoreIsolationTests",
                 "testFunctions": [
+                  "testHoverPrivacyAndLiveOutput()",
                   "testAudioOutputCallbackShowsLatestDeviceAndReplacesVolumeHint()",
                   "testAudioOutputResetPreservesBatteryUntilAudioStoreClearsIt()",
                   "testNetworkWarningInterruptsPassiveHintsOnly()"

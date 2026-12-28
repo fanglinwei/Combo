@@ -92,6 +92,11 @@ struct CenterHint {
     }
     mutating func clear() { event = nil; deadline = 0 }
 }
+func hoverName(_ value: String) -> String {
+    let text = value.split(whereSeparator: \.isNewline).joined(separator: " ")
+    return text.count > 32 ? String(text.prefix(31)) + "…" : text
+}
+
 struct Snapshot {
     var battery: Double? = nil
     var charging = false
@@ -161,7 +166,7 @@ struct Snapshot {
     var centerHintText: String {
         switch centerEvent {
         case .power: plugged ? L("已插入电源，") : L("已拔出电源，")
-        case .output: L("音频输出已切换为\(output.string)，")
+        case .output: L("音频输出已切换为\(hoverName(output.string))，")
         default: ""
         }
     }

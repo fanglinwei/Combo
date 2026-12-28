@@ -111,7 +111,20 @@ struct AirPodsReply: Decodable, Equatable {
 @MainActor final class AirPodsControl: ObservableObject {
     @Published private(set) var snapshot: AirPodsReply?
     @Published private(set) var batteryDevice: AudioBatteryDevice?
-    private(set) var batteryReadAt: TimeInterval?
+    private(set) var batteryReadAt: TimeInterval? {
+        willSet {
+            if (newValue == nil) != (batteryReadAt == nil) { objectWillChange.send() }
+        }
+        didSet {
+            expiry?.cancel()
+            guard batteryReadAt != nil else { return }
+            expiry = Task { [weak self] in
+                do { try await Task.sleep(for: .seconds(Self.batteryFreshness)) } catch { return }
+                self?.batteryReadAt = nil
+            }
+        }
+    }
+    private var expiry: Task<Void, Never>?
     static let batteryFreshness: TimeInterval = 15
     @Published private(set) var busy = false
     private(set) var refreshing = false

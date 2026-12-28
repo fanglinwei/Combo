@@ -38,6 +38,10 @@ enum SystemPermissionAlert {
     private var sceneStarted = ProcessInfo.processInfo.systemUptime
     private var sceneExpiry: Task<Void, Never>?
     @Published var animate: Bool { didSet { UserDefaults.standard.set(animate, forKey: "animate") } }
+    @Published var showHoverNames = UserDefaults.standard.bool(forKey: "showHoverNames") {
+        didSet { UserDefaults.standard.set(showHoverNames, forKey: "showHoverNames") }
+    }
+    private var summaryUpdates: AnyCancellable?
     let battery = BatteryStore()
     let audio: AudioStore
     let hotspots = HotspotControl()
@@ -79,6 +83,31 @@ enum SystemPermissionAlert {
     private let network: NetworkStatus?
     @Published private(set) var localAddresses: [LocalAddress] = []
     let wifi: WiFiControl
+    var menuBarSummary: String {
+        let state = snapshot
+        guard scene == .live else { return L("演示 · ") + state.statusDescription }
+        var lines: [String] = []
+        if state.showsBattery {
+            lines.append(L("电量") + "  " + state.batteryText + " · " + battery.statusText)
+        }
+        var networkText = LKey(state.network)
+        if showHoverNames, state.network == "Wi-Fi", wifi.nameAccess, let ssid = wifi.currentSSID, !ssid.isEmpty {
+            networkText = hoverName(ssid) + " · " + networkText
+        }
+        lines.append(L("网络") + "  " + networkText)
+        let volume = state.silenced ? L("静音") : state.volume == nil && !audio.deviceControlsVolume ? "—" : state.volumeText
+        lines.append(L("输出") + "  " + hoverName(state.output.string) + " · " + volume)
+        if let battery = audio.currentBattery {
+            let readings = battery.gauges().compactMap { gauge in
+                gauge.percent.map { gauge.title + " \($0)%" }
+            }
+            if !readings.isEmpty { lines.append(L("耳机") + "  " + readings.joined(separator: " · ")) }
+        }
+        if showHoverNames, state.playing, let track = mediaTrack, track.playing, !track.title.isEmpty {
+            lines.append(L("正在播放") + "  " + hoverName(track.title))
+        }
+        return state.centerHintText + lines.joined(separator: "\n")
+    }
     var snapshot: Snapshot {
         var result = snapshot(for: scene)
         if scene != .live, let event = result.centerEvent {
@@ -141,6 +170,10 @@ enum SystemPermissionAlert {
             self?.mediaControlsAvailable = state.controlsAvailable
         }
         guard monitorsSystem else { return }
+        summaryUpdates = Publishers.Merge3(battery.$chargeLimit.removeDuplicates().map { _ in () },
+                                          wifi.$currentSSID.removeDuplicates().map { _ in () },
+                                          audio.airpods.objectWillChange)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
         mediaPlayback.setEnabled(true)
         hotspotActivity = Publishers.CombineLatest3($panelVisible, $screenActive, wifi.$powerOn)
             .map { visible, active, power in visible && active && power == true }
@@ -153,11 +186,13 @@ enum SystemPermissionAlert {
             .removeDuplicates()
             .sink { [weak self] enabled in self?.audio.setNearbyDiscoveryActive(enabled) }
         bluetoothActivity = Publishers.CombineLatest4($panelVisible, $screenActive, $scene, self.audio.bluetoothPermission.$authorization)
-            .map { visible, active, scene, authorization in visible && active && scene == .live && authorization == .allowedAlways }
-            .removeDuplicates()
-            // @Published 在赋值前发出事件，等授权值落地后再读取。
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] enabled in self?.audio.setBluetoothReadingActive(enabled) }
+            .sink { [weak self] visible, active, scene, authorization in
+                guard let self else { return }
+                let allowed = active && scene == .live && authorization == .allowedAlways
+                self.audio.setBluetoothReadingActive(visible && allowed)
+                if !allowed { self.audio.airpods.cancel() }
+            }
         battery.start()
         refresh()
         let nc = NSWorkspace.shared.notificationCenter
@@ -267,10 +302,12 @@ enum SystemPermissionAlert {
         login = SMAppService.mainApp.status == .enabled
     }
     func resetDisplay() {
+        showHoverNames = false
         animate = true
         if battery.showsBattery { battery.displayEnabled = true }
     }
     func stop() {
+        summaryUpdates?.cancel()
         mediaPlayback.stop()
         centerHintTask?.cancel(); sceneExpiry?.cancel()
         battery.stop()
