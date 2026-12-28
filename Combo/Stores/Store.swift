@@ -3,6 +3,21 @@ import Combine
 import ApplicationServices
 import ServiceManagement
 
+struct MenuBarSummary: Equatable {
+    enum Kind: Equatable { case battery, network(String), output(muted: Bool), headphones, track }
+    struct Row: Equatable {
+        let kind: Kind
+        let title: String
+        let value: String
+    }
+
+    let hint: String
+    let rows: [Row]
+    var accessibilityLabel: String {
+        hint + rows.map { $0.title + "  " + $0.value }.joined(separator: "\n")
+    }
+}
+
 /// 只读取屏幕上系统窗口的 PID 与透明度，不读取标题或截图，也不请求录屏/辅助功能权限。
 enum SystemPermissionAlert {
     static func isAgent(_ bundleIdentifier: String?) -> Bool {
@@ -84,30 +99,32 @@ enum SystemPermissionAlert {
     private let network: NetworkStatus?
     @Published private(set) var localAddresses: [LocalAddress] = []
     let wifi: WiFiControl
-    var menuBarSummary: String {
+    var menuBarSummary: MenuBarSummary {
         let state = snapshot
-        guard scene == .live else { return L("演示 · ") + state.statusDescription }
-        var lines: [String] = []
+        guard scene == .live else { return MenuBarSummary(hint: L("演示 · ") + state.statusDescription, rows: []) }
+        var rows: [MenuBarSummary.Row] = []
         if state.showsBattery {
-            lines.append(L("电量") + "  " + state.batteryText + " · " + battery.statusText)
+            rows.append(.init(kind: .battery, title: L("电量"), value: state.batteryText + " · " + battery.statusText))
         }
         var networkText = LKey(state.network)
         if showHoverNames, state.network == "Wi-Fi", wifi.nameAccess, let ssid = wifi.currentSSID, !ssid.isEmpty {
             networkText = hoverName(ssid) + " · " + networkText
         }
-        lines.append(L("网络") + "  " + networkText)
+        rows.append(.init(kind: .network(state.network), title: L("网络"), value: networkText))
         let volume = state.silenced ? L("静音") : state.volume == nil && !audio.deviceControlsVolume ? "—" : state.volumeText
-        lines.append(L("输出") + "  " + hoverName(state.output.string) + " · " + volume)
+        rows.append(.init(kind: .output(muted: state.silenced), title: L("输出"), value: hoverName(state.output.string) + " · " + volume))
         if let battery = audio.currentBattery {
             let readings = battery.gauges().compactMap { gauge in
                 gauge.percent.map { gauge.title + " \($0)%" }
             }
-            if !readings.isEmpty { lines.append(L("耳机") + "  " + readings.joined(separator: " · ")) }
+            if !readings.isEmpty {
+                rows.append(.init(kind: .headphones, title: L("耳机"), value: readings.joined(separator: " · ")))
+            }
         }
         if showHoverNames, state.playing, let track = mediaTrack, track.playing, !track.title.isEmpty {
-            lines.append(L("正在播放") + "  " + hoverName(track.title))
+            rows.append(.init(kind: .track, title: L("正在播放"), value: hoverName(track.title)))
         }
-        return state.centerHintText + lines.joined(separator: "\n")
+        return MenuBarSummary(hint: state.centerHintText, rows: rows)
     }
     var snapshot: Snapshot {
         var result = snapshot(for: scene)

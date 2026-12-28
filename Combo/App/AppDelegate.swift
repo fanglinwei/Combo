@@ -7,21 +7,47 @@ final class ComboPanel: NSPanel {
 }
 
 struct MenuBarSummaryView: View {
-    let summary: String
+    let summary: MenuBarSummary
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    private var palette: ComboPalette { .standard(isDark: colorScheme == .dark) }
 
     var body: some View {
-        let palette = ComboPalette.standard(isDark: colorScheme == .dark)
-        let font = NSFont.preferredFont(forTextStyle: .callout)
-        // Give the hosting view a definite width so its fitting height includes wrapped lines.
-        let width = ceil((summary as NSString).size(withAttributes: [.font: font]).width)
-        Text(verbatim: summary)
-            .font(Font(font)).lineSpacing(3)
-            .foregroundStyle(palette.primaryText)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(width: min(width, PanelView.width - 24), alignment: .leading)
-            .padding(.horizontal, 12).padding(.vertical, 9)
-            .background(palette.canvasTop, in: RoundedRectangle(cornerRadius: 10))
+        VStack(alignment: .leading, spacing: 8) {
+            if !summary.hint.isEmpty {
+                Text(verbatim: summary.hint.trimmingCharacters(in: CharacterSet(charactersIn: "，, ")))
+                    .fixedSize(horizontal: false, vertical: true)
+                if !summary.rows.isEmpty { Divider() }
+            }
+            ForEach(summary.rows, id: \.title) { row in
+                HStack(spacing: 7) {
+                    icon(row.kind)
+                    Text(verbatim: row.title)
+                        .foregroundStyle(contrast == .increased ? palette.primaryText : palette.mutedText)
+                        .fixedSize()
+                    Text(verbatim: row.value)
+                        .fontWeight(.medium).monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+        .font(.callout).foregroundStyle(palette.primaryText)
+        .frame(width: 236, alignment: .leading)
+        .padding(.horizontal, 13).padding(.vertical, 11)
+        .background(LinearGradient(colors: [palette.canvasTop, palette.canvasBottom], startPoint: .top, endPoint: .bottom),
+                    in: RoundedRectangle(cornerRadius: 13))
+    }
+
+    private func icon(_ kind: MenuBarSummary.Kind) -> CategoryIcon {
+        switch kind {
+        case .battery: CategoryIcon(symbol: PanelSection.battery.symbol, color: palette.iconGreen, size: 18)
+        case .network(let route): CategoryIcon(symbol: networkGlyph(route), color: palette.iconBlue, size: 18)
+        case .output(let muted): CategoryIcon(symbol: muted ? "speaker.slash.fill" : PanelSection.sound.symbol, color: palette.iconPurple, size: 18)
+        case .headphones: CategoryIcon(symbol: "headphones", color: palette.iconPurple, size: 18)
+        case .track: CategoryIcon(symbol: "music.note", color: palette.iconRed, size: 18)
+        }
     }
 }
 
@@ -56,7 +82,7 @@ struct MenuBarSummaryView: View {
     private var pointerWindow: NSPanel?
     private var hoverWindow: NSPanel?
     private var hoverTask: Task<Void, Never>?
-    private var statusSummary = ""
+    private var statusSummary = MenuBarSummary(hint: "", rows: [])
     private var pointerChange: AnyCancellable?
     private var detailChange: AnyCancellable?
     private var escapeMonitor: Any?
@@ -156,11 +182,11 @@ struct MenuBarSummaryView: View {
                                 reducedMotion: s.reducedMotion || store.reduceMotion, active: store.screenActive)
         panelHighlight.update(active: store.panelVisible, animate: store.animate, at: now,
                               reducedMotion: s.reducedMotion || store.reduceMotion)
-        let description = store.menuBarSummary
+        let summary = store.menuBarSummary
         if !canShowHover { hideHover() }
-        if statusSummary != description {
-            statusSummary = description
-            status.button?.setAccessibilityLabel(description)
+        if statusSummary != summary {
+            statusSummary = summary
+            status.button?.setAccessibilityLabel(summary.accessibilityLabel)
             if hoverWindow?.isVisible == true { showHover() }
         }
         drawIcon()

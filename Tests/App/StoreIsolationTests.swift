@@ -18,22 +18,23 @@ extension IntegrationTests {
             store.wifi.currentSSID = "Private"
             store.mediaTrack = MediaTrack(title: "Song\n" + String(repeating: "🎧", count: 50), artist: "", source: "",
                                           bundleIdentifier: nil, playing: true, artwork: nil)
-            #expect(!store.showHoverNames && !store.menuBarSummary.contains("Song"))
+            func summary() -> String { store.menuBarSummary.accessibilityLabel }
+            #expect(!store.showHoverNames && !summary().contains("Song"))
             #expect(hoverName("Studio\n\nGuest") == "Studio Guest")
-            #expect(store.menuBarSummary.contains("Headphones") && store.menuBarSummary.contains("38%"))
-            #expect(store.menuBarSummary.contains("76%"))
+            #expect(summary().contains("Headphones") && summary().contains("38%"))
+            #expect(summary().contains("76%"))
             store.showHoverNames = true
             #expect(defaults.bool(forKey: "showHoverNames"))
-            #expect(store.menuBarSummary.contains("Song " + String(repeating: "🎧", count: 26) + "…"))
-            #expect(!store.menuBarSummary.contains("Private"), "Location permission is required independently of the name preference")
+            #expect(summary().contains("Song " + String(repeating: "🎧", count: 26) + "…"))
+            #expect(!summary().contains("Private"), "Location permission is required independently of the name preference")
             store.live.playing = false
             store.battery.hasInternalBattery = false
-            #expect(!store.menuBarSummary.contains("Song") && !store.menuBarSummary.contains("76%"))
+            #expect(!summary().contains("Song") && !summary().contains("76%"))
             store.scene = .music
-            #expect(!store.menuBarSummary.contains("Headphones"))
+            #expect(!summary().contains("Headphones") && store.menuBarSummary.rows.isEmpty)
             store.scene = .live
             store.live.volume = nil
-            #expect(store.menuBarSummary.contains("—"))
+            #expect(summary().contains("—"))
         }
 
         @Test
