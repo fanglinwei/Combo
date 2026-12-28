@@ -63,7 +63,7 @@ extension NSStatusBarButton {
     }
 
     func updateIcon() {
-        guard let button else { return }
+        guard button != nil else { return }
         let s = store.snapshot
         let now = ProcessInfo.processInfo.systemUptime
         let reducedMotion = s.reducedMotion || store.reduceMotion
@@ -72,14 +72,17 @@ extension NSStatusBarButton {
                                 reducedMotion: reducedMotion, active: store.screenActive)
         panelHighlight.update(active: store.panelVisible, animate: store.animate, at: now,
                               reducedMotion: reducedMotion)
-        let summary = store.menuBarSummary(for: s)
         if !canShowHover { hideHover() }
-        if statusSummary != summary {
-            statusSummary = summary
-            button.setAccessibilityLabel(summary.accessibilityLabel)
-            if hoverWindow?.isVisible == true { showHover() }
-        }
+        if updateSummary(for: s), hoverWindow?.isVisible == true { showHover() }
         drawIcon(s, at: now)
+    }
+
+    private func updateSummary(for snapshot: Snapshot) -> Bool {
+        let summary = store.menuBarSummary(for: snapshot)
+        guard statusSummary != summary else { return false }
+        statusSummary = summary
+        button?.setAccessibilityLabel(summary.accessibilityLabel)
+        return true
     }
 
     private func drawIcon(_ s: Snapshot, at now: TimeInterval) {
@@ -130,6 +133,7 @@ extension NSStatusBarButton {
     func hideHover() {
         hoverTask?.cancel()
         hoverTask = nil
+        if store.hoverVisible { store.hoverVisible = false }
         if hoverWindow?.isVisible == true {
             hoverWindow?.orderOut(nil)
             hoverWindow?.contentView = nil
@@ -140,6 +144,11 @@ extension NSStatusBarButton {
         guard canShowHover, NSEvent.pressedMouseButtons == 0,
               let anchor = button?.screenFrame, anchor.contains(NSEvent.mouseLocation),
               let screen = button?.window?.screen else { hideHover(); return }
+        if !store.hoverVisible {
+            store.audio.bluetoothPermission.refresh()
+            store.hoverVisible = true
+            _ = updateSummary(for: store.snapshot)
+        }
         let window = hoverWindow ?? makeCalloutPanel()
         window.hidesOnDeactivate = false
         hoverWindow = window

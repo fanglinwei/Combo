@@ -225,8 +225,8 @@ Combo</a>
 <summary><span class="code">BAR-01</span><strong>悬停查看完整状态</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>
 <div class="spec"><p class="why">在菜单栏上确认当前输出和剩余电量，无需打开面板。</p>
 <h3>入口与行为</h3><p>收起面板，将指针停在 Combo 菜单栏图标上约半秒，摘要在图标下方显示。移开或点击即收起。播放时首行显示音柱、歌手和曲名，超宽文字横向滚动。下方依次显示电量与简短状态、当前网络、默认输出与音量、可用的耳机电量。Wi-Fi 名称需要已有定位权限。</p>
-<h3>实现与边界</h3><p>悬停提示与读屏标签共用 Store.menuBarSummary。仅使用已采集的数据，悬停不唤起权限、扫描或播放器。无电池时去掉整行，未知音量用“—”，设备自行调节时明确说明。读屏仅在语义变化时更新。</p>
-<h3>验收用例</h3><ol><li>定位已授权时连接 Studio 并播放音乐，首行显示歌手和曲名，网络行显示 Studio。暂停后首行收起，撤销定位后网络行显示 Wi-Fi。</li><li>切换到 AirPods 后等 3 秒，仍显示 AirPods 名称和当前音量，过期耳机读数不显示。</li><li>无电池 Mac 上不出现电池行。减少动态效果时音柱静止，长文本换行。</li></ol>
+<h3>实现与边界</h3><p>悬停提示与读屏标签共用 Store.menuBarSummary。已授权蓝牙时，悬停期间刷新当前耳机电量。悬停不申请权限、不扫描附近设备、不启动播放器。无电池时去掉整行，未知音量用“—”，设备自行调节时明确说明。读屏仅在语义变化时更新。</p>
+<h3>验收用例</h3><ol><li>定位已授权时连接 Studio 并播放音乐，首行显示歌手和曲名，网络行显示 Studio。暂停后首行收起，撤销定位后网络行显示 Wi-Fi。</li><li>切换到 AirPods 后等 3 秒，仍显示 AirPods 名称和当前音量，悬停超过 15 秒时保持耳机行并更新读数，不显示过期电量。</li><li>无电池 Mac 上不出现电池行。减少动态效果时音柱静止，长文本换行。</li></ol>
 </div></details>
 <details id="BAT-01">
 <summary><span class="code">BAT-01</span><strong>显示剩余使用和充电时间</strong><span class="tag must">必做</span><svg class="ico" aria-hidden="true"><use href="#i-go"/></svg></summary>

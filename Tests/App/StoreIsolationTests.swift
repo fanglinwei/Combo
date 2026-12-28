@@ -7,6 +7,24 @@ import Combine
 extension IntegrationTests {
     struct StoreIsolationTests {
         @Test @MainActor
+        func testHoverSharesBluetoothReadingWithPanel() {
+            let store = Store(monitorsSystem: false)
+            defer { store.stop() }
+            var visibility: [Bool] = []
+            let observer = store.bluetoothSurfaceVisible.sink { visibility.append($0) }
+            defer { observer.cancel() }
+            store.hoverVisible = true
+            #expect(visibility == [false, true])
+            store.hoverVisible = false
+            store.panelVisible = true
+            store.hoverVisible = true
+            store.panelVisible = false
+            store.hoverVisible = false
+            #expect(visibility == [false, true, false, true, false])
+            #expect(store.audio.bluetoothPermission.askedAt == nil)
+        }
+
+        @Test @MainActor
         func testHoverPrivacyAndLiveOutput() throws {
             let store = Store(monitorsSystem: false)
             defer { store.stop() }

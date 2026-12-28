@@ -24,6 +24,11 @@ struct OutputChoice: Identifiable {
               !airpods.batteryIsStale(at: ProcessInfo.processInfo.systemUptime) else { return nil }
         return battery
     }
+
+    var waitingForBattery: Bool {
+        deviceTarget != nil && airpods.snapshot == nil && !airpods.unavailable
+    }
+
     @Published var canVolume = false
     @Published var canMute = false
     @Published var message: LocalizedText = "" { didSet { onMessage?(message) } }
@@ -201,7 +206,8 @@ struct OutputChoice: Identifiable {
             return
         }
         guard bluetoothTarget != target || bluetoothDevice != device else { return }
-        bluetoothRefresh?.cancel(); airpods.cancel()
+        bluetoothRefresh?.cancel()
+        airpods.cancel(preservingBattery: currentBattery != nil)
         bluetoothTarget = target
         bluetoothDevice = device
         let id = device

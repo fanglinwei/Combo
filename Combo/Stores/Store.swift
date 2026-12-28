@@ -11,6 +11,23 @@ struct MenuBarSummary: Equatable {
         let value: String
     }
 
+    static func headphoneRow(for output: OutputDeviceKind, battery: AudioBatteryDevice?, waiting: Bool) -> Row? {
+        guard case .bluetooth(let family) = output else { return nil }
+        let readings = battery?.gauges().compactMap { gauge in
+            gauge.percent.map { gauge.title + " \($0)%" }
+        } ?? []
+        let value: String
+        if !readings.isEmpty {
+            value = readings.joined(separator: " · ")
+        } else {
+            switch family {
+            case .speaker, .car, .unknown: return nil
+            default: value = waiting ? L("正在读取") : L("电量暂不可用")
+            }
+        }
+        return Row(kind: .headphones, title: L("耳机"), value: value)
+    }
+
     var track: String?
     var animateBars = true
     var hint = ""
@@ -76,6 +93,10 @@ enum SystemPermissionAlert {
         return mediaTrack.title.isEmpty ? L("正在获取媒体信息") : mediaTrack.title
     }
     @Published var panelVisible = false
+    @Published var hoverVisible = false
+    var bluetoothSurfaceVisible: some Publisher<Bool, Never> {
+        $panelVisible.combineLatest($hoverVisible).map { $0 || $1 }.removeDuplicates()
+    }
     /// 权限请求覆盖整个等待过程；本地网络额外检查系统授权窗口，不能把 waiting 当成用户已拒绝。
     var permissionPromptActive: Bool {
         wifi.isRequestingLocation
@@ -120,13 +141,11 @@ enum SystemPermissionAlert {
         else { volume = audio.deviceControlsVolume ? L("设备调节") : "—" }
         let name = hoverName(state.output.string)
         rows.append(.init(kind: .output(muted: state.silenced, volume: volume), title: L("输出"), value: name))
-        if let battery = audio.currentBattery {
-            let readings = battery.gauges().compactMap { gauge in
-                gauge.percent.map { gauge.title + " \($0)%" }
-            }
-            if !readings.isEmpty {
-                rows.append(.init(kind: .headphones, title: L("耳机"), value: readings.joined(separator: " · ")))
-            }
+        let headphones = audio.currentBattery
+        if screenActive, audio.bluetoothPermission.authorization == .allowedAlways,
+           hoverVisible || headphones != nil,
+           let row = MenuBarSummary.headphoneRow(for: audio.deviceKind, battery: headphones, waiting: audio.waitingForBattery) {
+            rows.append(row)
         }
         var summary = MenuBarSummary(rows: rows)
         if state.playing, mediaTrack?.playing != false {
@@ -218,7 +237,7 @@ enum SystemPermissionAlert {
             .map { visible, active, scene in visible && active && scene == .live }
             .removeDuplicates()
             .sink { [weak self] enabled in self?.audio.setNearbyDiscoveryActive(enabled) }
-        bluetoothActivity = Publishers.CombineLatest4($panelVisible, $screenActive, $scene, self.audio.bluetoothPermission.$authorization)
+        bluetoothActivity = Publishers.CombineLatest4(bluetoothSurfaceVisible, $screenActive, $scene, self.audio.bluetoothPermission.$authorization)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] visible, active, scene, authorization in
                 guard let self else { return }

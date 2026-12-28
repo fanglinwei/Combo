@@ -17,7 +17,9 @@ extension IntegrationTests {
             delegate.menuBar.start(button: button)
             #expect(button.trackingAreas.contains { $0.owner === delegate.menuBar })
             #expect(button.image != nil)
+            store.hoverVisible = true
             delegate.menuBar.stop()
+            #expect(!store.hoverVisible)
             #expect(!button.trackingAreas.contains { $0.owner === delegate.menuBar })
 
             #expect(delegate.menuBar.canShowHover)
@@ -45,16 +47,27 @@ extension IntegrationTests {
                 #expect(status(compact: false) == (dark ? "About 1 hour 27 minutes to 80%" : "预计 1 小时 27 分钟后充至 80%"))
                 let battery = "52% · " + status(compact: true)
                 #expect(battery == (dark ? "52% · ~1h27m to 80%" : "52% · 约 1小时27分至80%"))
+                let pods = OutputDeviceKind.bluetooth(.airPodsPro)
+                let waiting = try #require(MenuBarSummary.headphoneRow(for: pods, battery: nil, waiting: true))
+                let unavailable = try #require(MenuBarSummary.headphoneRow(for: pods, battery: nil, waiting: false))
+                #expect(waiting.value == L("正在读取") && unavailable.value == L("电量暂不可用"))
+                #expect(MenuBarSummary.headphoneRow(for: .builtIn, battery: nil, waiting: false) == nil)
+                #expect(MenuBarSummary.headphoneRow(for: .bluetooth(.speaker), battery: nil, waiting: true) == nil)
+                let device = AudioBatteryDevice(target: "fixture", name: "AirPods Pro", family: .earbuds,
+                                                readings: [.init(part: .left, percent: 89), .init(part: .right, percent: 82)])
+                let ready = try #require(MenuBarSummary.headphoneRow(for: pods, battery: device, waiting: true))
+                #expect(ready.value.contains("89%") && ready.value.contains("82%"))
                 let track = dark ? "Alice Lee – Midnight Sky (Live from Studio A)" : "林晓 – 清晨的街道"
                 let summary = MenuBarSummary(track: track, rows: dark ? [
                     .init(kind: .battery, title: "Battery", value: battery),
                     .init(kind: .network("Wi-Fi"), title: "Network", value: "Studio"),
                     .init(kind: .output(muted: false, volume: "40%"), title: "Output", value: "Studio Conference Headphones Pro"),
-                    .init(kind: .headphones, title: "Headphones", value: "L 89% · R 82%"),
+                    ready,
                 ] : [
                     .init(kind: .battery, title: "电量", value: battery),
                     .init(kind: .network("Wi-Fi"), title: "网络", value: "客厅的 Wi-Fi"),
-                    .init(kind: .output(muted: false, volume: "40%"), title: "输出", value: "AirPods Pro")
+                    .init(kind: .output(muted: false, volume: "40%"), title: "输出", value: "AirPods Pro"),
+                    waiting
                 ])
                 let view = MenuBarSummaryView(summary: summary).environment(\.colorScheme, dark ? .dark : .light)
                 let size = NSHostingView(rootView: view).fittingSize
