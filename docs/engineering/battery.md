@@ -21,7 +21,7 @@
 
 ## 最大容量读取
 
-[BatteryCapacityReader.swift](../../Combo/Battery/BatteryCapacityReader.swift) 是最大容量读取的 module；interface 仅包含刷新与取消。刷新接收是否存在内置电池，并在主线程返回百分比或不可用。module 内部负责 `system_profiler` 的命令参数与语言环境、报告校验、重复请求合并、三秒超时和取消后的旧回调过滤；电池不可用时取消在途读取并返回不可用。
+[BatteryCapacityReader.swift](../../Combo/Battery/BatteryCapacityReader.swift) 分别用独立实例读取内置电池最大容量和[耳机充电盒电量](audio.md)。最大容量查询接收内置电池可用状态，在主线程返回百分比或不可用。读取器负责 `system_profiler` 的命令参数与语言环境、报告校验、重复请求合并、三秒超时和取消后的旧回调过滤；电池不可用时取消在途读取并返回不可用。
 
 [BatteryStore.swift](../../Combo/Stores/BatteryStore.swift) 只传入电池可用状态并发布结果，停止时取消读取。解析与进程状态不再暴露给 Store 的调用方。[BatteryCapacityTests.swift](../../Tests/Battery/BatteryCapacityTests.swift) 通过相同 interface 注入临时命令，覆盖合法与非法报告、命令失败与缺失、重复刷新、超时、取消和电池不可用；这些测试在无窗口的后台计划中运行。
 

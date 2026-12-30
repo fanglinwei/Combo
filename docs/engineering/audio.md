@@ -11,7 +11,7 @@
 | 功能 | 当前实现 | 验证边界 |
 | --- | --- | --- |
 | 输出设备、音量、静音 | CoreAudio；主通道不可读时回退左右声道；默认输出列表与事件监听 | 设备切换及不同硬件仍需实机回归 |
-| 蓝牙音频电量 | IOBluetooth 私有整机/左右耳/充电盒 getter；总览和详情共用同一组圆环 | 字段独立；盒子休眠、歧义零值、不支持保留未知；未采集可靠充电/入仓信号 |
+| 蓝牙音频电量 | IOBluetooth 私有整机/左右耳/充电盒 getter，充电盒缺值时按地址摘要补查系统报告 | 字段独立；盒子休眠、歧义零值、不支持保留未知；未采集可靠充电/入仓信号 |
 | 聆听模式 | 通透、自适应、降噪；私有 AVOutputDevice 写后回读 | 本机往返切换曾通过；Normal/关闭模式未独立确认，面板不提供 |
 | 对话感知 | 两段关闭/打开，写后回读 | 本机关闭→开启→关闭曾通过 |
 | 空间音频 | 不监控、不展示、不提供写操作 | 早期写入未确认；最终已移除全部字段与查询 |
@@ -22,6 +22,10 @@
 ### 身份、生命周期与失败处理
 
 屏幕活动且蓝牙已授权时，真实主面板与菜单栏悬停摘要共用一条读取任务。任一可见时，每 3 秒读取一次当前蓝牙音频输出。两者都收起时取消请求，清除控制快照，仅保留与当前蓝牙输出身份匹配且未过期的电量。重新悬停时先展示有效缓存，等待新读数时保留耳机行。自读取起满 15 秒更新提示，不在后台续查。睡眠、权限失效或切换蓝牙设备清除旧读数。切回非蓝牙输出时，仅保留上一台设备最后一次读取的电量；15 秒后变为未知，不再显示旧值。蓝牙类别复用同一 status 请求，见 [蓝牙分类](audio.md#bluetooth)。
+
+充电盒优先使用 `batteryPercentCase` 的 1–100 整数。缺值时，对支持充电盒的设备异步补查 `system_profiler SPBluetoothDataType -json -timeout 2`，同一设备最多每 12 秒发起一次。helper 仅传递规范化蓝牙地址的 SHA-256 摘要。只接受 `device_connected` 中唯一匹配的 `device_batteryLevelCase`，明确的 `0%` 有效。查询失败、设备切换或主接口恢复时，备用结果不会覆盖主读数。
+
+充电盒电量只缓存在内存中。最近一次成功取得仓电量后独立计时 15 秒，单独刷新左右耳不会续期。已识别且有仓电池的型号从首次查询起保留仓位，未知或过期显示“—”。通用耳塞需先取得仓电量才显示仓位。系统报告和蓝牙接口都可能返回设备缓存，查询时间不代表硬件上报时间。
 
 helper 用 `IOBluetoothDevice.outputAudioDeviceID` 匹配默认输出，通过 associatedAudioDeviceID 与 CoreAudio UID translation 将 AV context 映射到同一输出；请求携带设备 ID 和 UID 的 SHA-256 摘要，不按名称匹配。写前复查 CoreAudio/UID/AV 端点，写后约 1.5 秒回读；设备变化、超时、损坏 JSON、未确认状态都不能显示成功。
 
@@ -87,7 +91,7 @@ python3 Tests/Tools/airpods-live-check.py '<已构建 Combo.app 的路径>' --wr
 | 路线 | 已核查证据 | 取舍与限制 |
 | --- | --- | --- |
 | IOBluetooth 私有 getter | Hammerspoon 声明 `batteryPercentLeft/Right/Case/Single`；PairPods 0.7.0 按地址匹配后读取 | 当前采用同类私有路线；公开框架不令私有 selector 成为公共 API |
-| `system_profiler SPBluetoothDataType -json -timeout 10` | MacSweep/AirBattery 解析 Main/Left/Right/Case 字段 | 未采用轮询；报告可能缺字段或缓存，不是专门电量 SDK |
+| `system_profiler SPBluetoothDataType -json -timeout 2` | MacSweep/AirBattery 解析 Main/Left/Right/Case 字段 | 仅在充电盒缺值时限频补查，报告可能缺字段或返回缓存 |
 | CoreBluetooth 厂商广播 | AirBattery 解析 `CBAdvertisementDataManufacturerDataKey` 与缺失标记 | 公开扫描不等于 Apple 公开协议；型号、精度、开合盖与权限仍需维护 |
 
 Hammerspoon 注释提醒充电盒休眠常返回零，左右耳字段可能只反映出盒时读数。PairPods 非正数当缺失的策略不能证明真实 0% 与未知已完全区分。来源设备、采集时间与设备上报时间不同；扩展时须分别保存左右耳/盒子、有效/未知/过期/断开，不用未知值参与最低电量，不把盒子纳入双耳主显示。固定绑定、身份和外圈空态仍属规划。
@@ -117,7 +121,7 @@ CoreAudio 默认输出的 transport 为 `'blue'` / `'blea'` 才进入蓝牙分�
 
 `classOfDevice` 已由现有 AirPods helper 的 `--status` 回复供给：读取对应已连接 `IOBluetoothDevice` 的公开 getter，复用 `outputAudioDeviceID` 与默认输出 UID SHA-256 token 匹配。回复在宿主复核设备 ID 与 token 后使用，避免给当前输出套上另一台已配对设备的类别。CoD 为 0、缺失或无效时忽略，既有名称分类仍可工作。
 
-读取需蓝牙已授权，且真实场景的主面板或悬停摘要可见、屏幕未休眠；所有蓝牙音频输出复用每 3 秒的状态更新。不另起 `system_profiler`，不在主进程增加 IOBluetooth 设备枚举。共享状态读取由 Store 管理，避免两个 `PanelView` 实例争抢同一个取消任务。具体权限复用、连接设备字段与面板生命周期仍需实机回归。
+读取需蓝牙已授权，且真实场景的主面板或悬停摘要可见、屏幕未休眠；所有蓝牙音频输出复用每 3 秒的状态更新。设备分类本身不调用 `system_profiler`，主进程不枚举 IOBluetooth 设备。共享状态读取由 Store 管理，避免两个 `PanelView` 实例争抢同一个取消任务。具体权限复用、连接设备字段与面板生命周期仍需实机回归。
 
 ### 3. 分类顺序与映射
 
@@ -147,7 +151,7 @@ CoD 为 24 位：`major = (cod >> 8) & 0x1F`，`minor = (cod >> 2) & 0x3F`；表
 
 常驻设备类型符号仍位于 P4 事件、Wi-Fi 连接/异常和优先电量之后；仅连着耳机而默认输出在扬声器时不显示中央耳机符号。默认输出设备 ID 实际改变时新增 P4 提示，暂时显示新输出已有的图标，包含内置、显示器及其他输出；首次读取与同设备元数据更新不触发，沿用现有单事件替换与电源提示时序。具体型号优先使用通过 vendor/product ID 确认的 `AudioIconFamily`，中央和电量区域共用结果；仅有名称时不选择具体代数。缺失资源按部件语义回退，保留左右部件标识。
 
-`AppIcons` 缓存中性 SF Symbol 原图与缺失名称，每次返回独立配置副本；颜色在业务绘制时应用。没有新增第三方依赖、常驻分类 helper 或 `system_profiler` 查询；新增 CoD 字段复用已有 status 请求。耗电、CPU 与实际进程开销尚无测量，不写估算数字。
+`AppIcons` 缓存中性 SF Symbol 原图与缺失名称，每次返回独立配置副本；颜色在业务绘制时应用。分类没有新增第三方依赖或常驻 helper，CoD 字段复用已有 status 请求。耗电、CPU 与实际进程开销尚无测量，不写估算数字。
 
 ### 5. 检查与未实机验证项
 

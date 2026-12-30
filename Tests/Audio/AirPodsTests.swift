@@ -42,7 +42,8 @@ struct AirPodsTests {
             try JSONDecoder().decode(AirPodsReply.self, from: JSONSerialization.data(withJSONObject: payload))
         }
         #expect((try decode(payload)).valid)
-        #expect((try decode(payload)).batteryText == "左 43% · 右 34%")
+        let battery = try decode(payload).batteryDevice(family: .earbuds, name: "Test", previous: nil)
+        #expect(battery.batteryText == "左 43% · 右 34%")
         #expect((try decode(payload)).classOfDevice == nil, "Older helpers may omit Class of Device")
         for value: UInt32 in [1, 0x240418, 0xffffff] {
             var classified = payload; classified["classOfDevice"] = value

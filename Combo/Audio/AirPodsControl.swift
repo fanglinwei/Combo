@@ -57,6 +57,7 @@ struct AirPodsReply: Decodable, Equatable {
     let error: String?
     var vendorID: UInt32?
     var productID: UInt32?
+    var addressHash: String?
     var deviceName: String?
     var leftCharge: AudioChargeState?
     var rightCharge: AudioChargeState?
@@ -95,16 +96,11 @@ struct AirPodsReply: Decodable, Equatable {
         } else if single != nil || previous?.readings.contains(where: { $0.part == .device }) == true {
             readings.append(.init(part: .device, percent: single, charge: singleCharge ?? .unknown))
         }
-        if family.hasCaseBattery, caseBattery != nil || previous?.readings.contains(where: { $0.part == .chargingCase }) == true {
-            readings.append(.init(part: .chargingCase, percent: caseBattery, charge: caseCharge ?? .unknown))
+        let priorCase = previous?.readings.first { $0.part == .chargingCase }
+        if family.hasCaseBattery, iconFamily != nil || caseBattery != nil || priorCase != nil {
+            readings.append(.init(part: .chargingCase, percent: caseBattery ?? priorCase?.percent, charge: caseCharge ?? .unknown))
         }
         return .init(target: target, name: deviceName ?? name, family: family, readings: readings)
-    }
-    var batteryText: String {
-        let parts: [(String, Int?)] = [(L("左"), left), (L("右"), right), (L("充电盒"), caseBattery)]
-        let values = parts.compactMap { name, value in value.map { "\(name) \($0)%" } }
-        if !values.isEmpty { return values.joined(separator: " · ") }
-        return single.map { L("电量 \($0)%") } ?? L("电量暂不可用")
     }
 }
 
@@ -125,6 +121,9 @@ struct AirPodsReply: Decodable, Equatable {
         }
     }
     private var expiry: Task<Void, Never>?
+    private var caseExpiry: Task<Void, Never>?
+    private let caseReader: BatteryCapacityReader
+    private var lastCaseProbe: TimeInterval?
     static let batteryFreshness: TimeInterval = 15
     @Published private(set) var busy = false
     private(set) var refreshing = false
@@ -142,7 +141,9 @@ struct AirPodsReply: Decodable, Equatable {
 
     init(helperURL: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ComboAirPodsHelper"),
          libraryURL: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ComboAirPodsContext.dylib"),
+         systemProfilerURL: URL = URL(fileURLWithPath: "/usr/sbin/system_profiler"),
          timeoutSeconds: Double = 5) {
+        caseReader = BatteryCapacityReader(systemProfilerURL: systemProfilerURL)
         self.helperURL = helperURL; self.libraryURL = libraryURL; self.timeoutSeconds = timeoutSeconds
     }
     func refresh(deviceID: UInt32, target: String? = nil, family: AudioIconFamily = .earbuds, name: String = "") {
@@ -197,9 +198,7 @@ struct AirPodsReply: Decodable, Equatable {
                 let confirmed = reply.verified && reply.attempted && reply.error == nil
                 if (!mutation || confirmed), self.snapshot != reply { self.snapshot = reply }
                 if !mutation, reply.available {
-                    let battery = reply.batteryDevice(family: family, name: name, previous: self.batteryDevice)
-                    self.batteryReadAt = ProcessInfo.processInfo.systemUptime
-                    if self.batteryDevice != battery { self.batteryDevice = battery }
+                    self.updateBattery(reply, family: family, name: name)
                 } else if !mutation { self.batteryReadAt = nil }
                 let unavailable = reply.error != nil || (mutation && !confirmed)
                 if self.unavailable != unavailable { self.unavailable = unavailable }
@@ -228,6 +227,53 @@ struct AirPodsReply: Decodable, Equatable {
         self.timeout = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds, execute: timeout)
     }
+    private func updateBattery(_ reply: AirPodsReply, family: AudioIconFamily, name: String) {
+        let now = ProcessInfo.processInfo.systemUptime
+        let battery = reply.batteryDevice(family: family, name: name, previous: batteryDevice)
+        if batteryDevice?.target != reply.target || !battery.family.hasCaseBattery {
+            caseReader.cancel()
+            caseExpiry?.cancel()
+            lastCaseProbe = nil
+        }
+        batteryReadAt = now
+        if batteryDevice != battery { batteryDevice = battery }
+        guard battery.family.hasCaseBattery else { return }
+        if reply.caseBattery != nil {
+            caseReader.cancel()
+            scheduleCaseExpiry()
+            return
+        }
+        // Allow one three-second poll before the 15-second case reading expires.
+        guard let hash = reply.addressHash, hash.count == 64, hash.allSatisfy(\.isHexDigit),
+              lastCaseProbe.map({ now - $0 >= 12 }) ?? true else { return }
+        lastCaseProbe = now
+        caseReader.refreshCase(addressHash: hash) { [weak self] percent in
+            guard let self, let percent, self.batteryDevice?.target == reply.target,
+                  self.batteryReadAt != nil else { return }
+            self.setCasePercent(percent)
+            self.scheduleCaseExpiry()
+        }
+    }
+
+    private func setCasePercent(_ percent: Int?) {
+        guard var battery = batteryDevice else { return }
+        let reading = AudioBatteryReading(part: .chargingCase, percent: percent)
+        if let index = battery.readings.firstIndex(where: { $0.part == .chargingCase }) {
+            battery.readings[index] = reading
+        } else if percent != nil {
+            battery.readings.append(reading)
+        }
+        if batteryDevice != battery { batteryDevice = battery }
+    }
+
+    private func scheduleCaseExpiry() {
+        caseExpiry?.cancel()
+        caseExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(Self.batteryFreshness)) } catch { return }
+            self?.setCasePercent(nil)
+        }
+    }
+
     private func stopProcess() {
         timeout?.cancel(); timeout = nil
         let previous = process; process = nil
@@ -242,7 +288,12 @@ struct AirPodsReply: Decodable, Equatable {
     func cancel(preservingBattery: Bool = false) {
         stopProcess(); clearPending()
         snapshot = nil; unavailable = false; message = ""
-        if !preservingBattery { batteryDevice = nil; batteryReadAt = nil }
+        caseReader.cancel()
+        if !preservingBattery {
+            caseExpiry?.cancel()
+            lastCaseProbe = nil
+            batteryDevice = nil; batteryReadAt = nil
+        }
     }
 
     func batteryIsStale(at time: TimeInterval) -> Bool {

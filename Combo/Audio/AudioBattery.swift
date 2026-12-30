@@ -50,6 +50,19 @@ struct AudioBatteryDevice: Equatable {
     let family: AudioIconFamily
     var readings: [AudioBatteryReading]
 
+    var batteryText: String {
+        let values = readings.compactMap { reading -> String? in
+            guard let percent = reading.percent else { return nil }
+            switch reading.part {
+            case .left: return L("左") + " \(percent)%"
+            case .right: return L("右") + " \(percent)%"
+            case .chargingCase: return L("充电盒") + " \(percent)%"
+            case .device: return L("电量 \(percent)%")
+            }
+        }
+        return values.isEmpty ? L("电量暂不可用") : values.joined(separator: " · ")
+    }
+
     func gauges(stale: Bool = false) -> [AudioBatteryGauge] {
         let values = readings.map { reading in
             stale ? AudioBatteryReading(part: reading.part, percent: nil) : reading

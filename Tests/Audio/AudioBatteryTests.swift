@@ -232,6 +232,82 @@ struct AudioBatteryTests {
         #expect(partial.gauges().map(\.id) == [.left, .right])
     }
 
+    private let caseHash = "261900fb1113aa4db748173e13abd88ae0faf7536891ee956fea94d58673cbdb"
+
+    @Test
+    func testCaseReportRequiresOneConnectedAddressAndExplicitPercentage() throws {
+        func read(_ value: Any, duplicate: Bool = false) throws -> Int? {
+            let match = ["AirPods": ["device_address": "aa:bb:cc:dd:ee:ff", "device_batteryLevelCase": value]]
+            let other = ["AirPods": ["device_address": "11:22:33:44:55:66", "device_batteryLevelCase": "99%"]]
+            let connected = duplicate ? [match, match] : [other, match]
+            let data = try JSONSerialization.data(withJSONObject: ["SPBluetoothDataType": [
+                ["device_connected": connected, "device_not_connected": [match]]
+            ]])
+            return BatteryCapacityReader.casePercent(data, addressHash: caseHash)
+        }
+        for n in [0, 1, 42, 100] { #expect(try read("\(n)%") == n) }
+        for invalid: Any in ["-1%", "101%", "1.5%", "+7%", "70", true, 80, NSNull()] {
+            #expect(try read(invalid) == nil)
+        }
+        #expect(try read("50%", duplicate: true) == nil)
+        #expect(BatteryCapacityReader.casePercent(Data("{}".utf8), addressHash: caseHash) == nil)
+    }
+
+    @Test @MainActor
+    func testCaseFallbackRetentionExpiryAndDeviceChange() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("Combo.Case.\(UUID())")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        func executable(_ name: String, _ body: String) throws -> URL {
+            let url = directory.appendingPathComponent(name)
+            try ("#!/bin/sh\n" + body).write(to: url, atomically: true, encoding: .utf8)
+            try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: url.path)
+            return url
+        }
+        let helper = try executable("helper", #"cat "$0.json""#)
+        let profiler = try executable("profiler", """
+        [ "$*" = 'SPBluetoothDataType -json -timeout 2' ] || exit 1
+        echo read >> "$0.calls"
+        echo '{"SPBluetoothDataType":[{"device_connected":[{"Pods":{"device_address":"AA:BB:CC:DD:EE:FF","device_batteryLevelCase":"100%"}}]}]}'
+        """)
+        let control = AirPodsControl(helperURL: helper, libraryURL: URL(fileURLWithPath: "/usr/lib/libSystem.B.dylib"),
+                                     systemProfilerURL: profiler)
+        defer { control.cancel() }
+        let first = String(repeating: "a", count: 64), second = String(repeating: "b", count: 64)
+        func refresh(_ target: String, primary: Int? = nil, hash: String? = nil) async throws {
+            var payload: [String: Any] = ["deviceID": 99, "target": target, "available": true, "modes": [],
+                "canSetMode": false, "canSetConversation": false, "attempted": false, "verified": false,
+                "left": 78, "right": 72, "vendorID": 76, "productID": 0x2027]
+            payload["caseBattery"] = primary
+            payload["addressHash"] = hash
+            try JSONSerialization.data(withJSONObject: payload).write(to: helper.appendingPathExtension("json"))
+            control.refresh(deviceID: 99, target: target)
+            for _ in 0..<100 where control.refreshing { try await Task.sleep(for: .milliseconds(20)) }
+            try #require(control.snapshot?.target == target && !control.refreshing)
+        }
+        try await refresh(first, hash: caseHash)
+        for _ in 0..<100 where control.batteryDevice?.gauges().last?.percent != 100 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(control.batteryDevice?.gauges().map(\.percent) == [78, 72, 100])
+        #expect(control.batteryDevice?.batteryText.contains("100%") == true)
+        control.cancel(preservingBattery: true)
+        try await refresh(first, hash: caseHash)
+        #expect(control.batteryDevice?.gauges().last?.percent == 100)
+        try await refresh(first, primary: 62)
+        #expect(control.batteryDevice?.gauges().last?.percent == 62)
+        try await refresh(second)
+        #expect(control.batteryDevice?.gauges().map(\.percent) == [78, 72, nil])
+        #expect(try String(contentsOf: profiler.appendingPathExtension("calls"), encoding: .utf8) == "read\n")
+        try await refresh(second, primary: 40)
+        try await Task.sleep(for: .seconds(2))
+        try await refresh(second)
+        #expect(control.batteryDevice?.gauges().last?.percent == 40)
+        try await Task.sleep(for: .seconds(AirPodsControl.batteryFreshness - 1))
+        #expect(control.batteryDevice?.gauges().map(\.percent) == [78, 72, nil])
+        #expect(!control.batteryIsStale(at: ProcessInfo.processInfo.systemUptime))
+    }
+
     @Test @MainActor
     func testFreshnessRetentionAndMalformedMetadata() async throws {
         var payload: [String: Any] = ["deviceID": 99, "target": String(repeating: "a", count: 64), "available": true,
@@ -243,7 +319,8 @@ struct AudioBatteryTests {
         let reply = try decode(payload)
         #expect(reply.valid && reply.iconFamily == .airPodsPro2)
         let device = reply.batteryDevice(family: .earbuds, name: "Long device name", previous: nil)
-        #expect(device.gauges().map(\.percent) == [0, 100])
+        #expect(device.gauges().map(\.percent) == [0, 100, nil])
+        #expect(device.gauges().last?.id == .chargingCase && device.gauges().last?.value == "—")
         #expect(device.gauges().allSatisfy { $0.charge == .unknown }, "100 must never imply a full-charge lightning")
         for (key, value) in [("vendorID", 65536 as Any), ("leftCharge", "invalid" as Any), ("leftInCase", 1 as Any), ("rightCharge", "full" as Any)] {
             var invalid = payload; invalid[key] = value

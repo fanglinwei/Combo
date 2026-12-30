@@ -33,17 +33,20 @@ static AudioDeviceID DefaultOutput(void) {
     AudioObjectPropertyAddress a = {kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal, 0};
     return AudioObjectGetPropertyData(kAudioObjectSystemObject, &a, 0, NULL, &size, &device) == noErr ? device : 0;
 }
-static NSString *DeviceToken(AudioDeviceID device) {
-    CFStringRef uid = NULL; UInt32 size = sizeof(uid);
-    AudioObjectPropertyAddress a = {kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal, 0};
-    if (!device || AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &uid) != noErr || !uid) return nil;
-    NSData *bytes = [(__bridge_transfer NSString *)uid dataUsingEncoding:NSUTF8StringEncoding];
+static NSString *Token(NSString *value) {
+    NSData *bytes = [value dataUsingEncoding:NSUTF8StringEncoding];
     if (!bytes.length) return nil;
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(bytes.bytes, (CC_LONG)bytes.length, digest);
     NSMutableString *token = NSMutableString.string;
     for (NSUInteger i = 0; i < sizeof(digest); i++) [token appendFormat:@"%02x", digest[i]];
     return token;
+}
+static NSString *DeviceToken(AudioDeviceID device) {
+    CFStringRef uid = NULL; UInt32 size = sizeof(uid);
+    AudioObjectPropertyAddress a = {kAudioDevicePropertyDeviceUID, kAudioObjectPropertyScopeGlobal, 0};
+    if (!device || AudioObjectGetPropertyData(device, &a, 0, NULL, &size, &uid) != noErr || !uid) return nil;
+    return Token((__bridge_transfer NSString *)uid);
 }
 static BOOL ContextMatches(id context, AudioDeviceID device) {
     id uid = Value(context, @"associatedAudioDeviceID");
@@ -163,6 +166,10 @@ int main(int argc, const char *argv[]) {
             reply[@"left"] = Percent(Value(bluetooth, @"batteryPercentLeft"));
             reply[@"right"] = Percent(Value(bluetooth, @"batteryPercentRight"));
             reply[@"caseBattery"] = Percent(Value(bluetooth, @"batteryPercentCase"));
+            if (status && reply[@"caseBattery"] == NSNull.null) {
+                NSString *address = bluetooth.addressString;
+                reply[@"addressHash"] = Token([address.uppercaseString stringByReplacingOccurrencesOfString:@"-" withString:@":"]);
+            }
             reply[@"single"] = Percent(Value(bluetooth, @"batteryPercentSingle"));
             reply[@"vendorID"] = ProductNumber(Value(bluetooth, @"vendorID"));
             reply[@"productID"] = ProductNumber(Value(bluetooth, @"productID"));

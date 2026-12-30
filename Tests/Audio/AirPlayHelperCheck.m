@@ -44,6 +44,7 @@ static TestBluetoothDevice *testBluetoothDevice;
 - (NSNumber *)batteryPercentRight { return @79; }
 - (NSNumber *)vendorID { return @76; }
 - (NSNumber *)productID { return @0x2014; }
+- (NSString *)addressString { return @"aa-bb-cc-dd-ee-ff"; }
 - (NSString *)name { return @"Test AirPods"; }
 @end
 
@@ -177,6 +178,7 @@ int main(void) { @autoreleasepool {
     assert([reply[@"target"] isEqual:token] && [reply[@"modes"] count] == 3 && [reply[@"left"] isEqual:@80]);
     assert([reply[@"vendorID"] isEqual:@76] && [reply[@"productID"] isEqual:@0x2014]);
     assert([reply[@"deviceName"] isEqual:@"Test AirPods"]);
+    assert([reply[@"addressHash"] isEqual:@"261900fb1113aa4db748173e13abd88ae0faf7536891ee956fea94d58673cbdb"]);
     assert(reply[@"leftCharge"] == nil && reply[@"leftInCase"] == nil);
     const char *wrongTarget[] = {"helper", "--status", "144", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"};
     ReadHelper(4, wrongTarget, &status); assert(status != 0);

@@ -41,7 +41,7 @@ struct SoundOutputs: View {
                     }.buttonStyle(PanelRowButtonStyle()).disabled(store.scene != .live).pointerStyle(.link)
                         .background(selected ? palette.module : .clear, in: RoundedRectangle(cornerRadius: 9))
                         .accessibilityLabel(output.name)
-                        .accessibilityValue(selected ? L("当前输出") + (state.map { L("，") + $0.batteryText } ?? "")
+                        .accessibilityValue(selected ? L("当前输出") + (audio.currentBattery.map { L("，") + $0.batteryText } ?? "")
                                             + (audio.isRouteInfoUnavailable ? L("，") + L("设备信息暂不可用") : "") : "")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                 }
