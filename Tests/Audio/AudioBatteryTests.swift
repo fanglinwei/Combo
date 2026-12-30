@@ -264,6 +264,37 @@ struct AudioBatteryTests {
     }
 
     @Test
+    func testCaseHistoryAfterRelaunchWithOnlyRightEar() throws {
+        let suite = "Combo.Case.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let group = UUID(), observed = Date().addingTimeInterval(-60)
+        let ear = accessory("Right", group: group)
+        var history = AccessoryCaseHistory(defaults: defaults)
+        history.update([ear, accessory("Case", group: group, percent: 100)], at: observed)
+        history.update([ear], at: Date())
+
+        history = AccessoryCaseHistory(defaults: defaults)
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([accessory("Right", group: UUID())], at: Date())
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([ear], at: Date())
+        let restored = try #require(history.reading(for: peerHash))
+        #expect(restored.percent == 100 && restored.observedAt == observed)
+        #expect(restored.historical && restored.charge == .unknown)
+        history.update([ear, accessory("Case", group: group, percent: 0)], at: Date())
+        #expect(history.reading(for: peerHash)?.percent == 0)
+        #expect(history.reading(for: peerHash)?.historical == false)
+
+        for offset in [-90000.0, 3600.0] {
+            history.update([ear, accessory("Case", group: group)], at: Date().addingTimeInterval(offset))
+            history = AccessoryCaseHistory(defaults: defaults)
+            history.update([ear], at: Date())
+            #expect(history.reading(for: peerHash) == nil)
+        }
+    }
+
+    @Test
     func testOnlyAnExplicitCaseInOneMatchingGroupCanSupplyCapacity() {
         let a = UUID(), b = UUID(), now = Date()
         let ear = accessory("Right", group: a)
@@ -339,8 +370,14 @@ struct AudioBatteryTests {
         echo read >> "$0.calls"
         echo '{"SPBluetoothDataType":[{"device_connected":[{"Pods":{"device_address":"AA:BB:CC:DD:EE:FF","device_batteryLevelCase":"100%"}}]}]}'
         """)
-        let control = AirPodsControl(helperURL: helper, libraryURL: URL(fileURLWithPath: "/usr/lib/libSystem.B.dylib"),
-                                     systemProfilerURL: profiler)
+        let suite = "Combo.Case.\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func makeControl() -> AirPodsControl {
+            AirPodsControl(helperURL: helper, libraryURL: URL(fileURLWithPath: "/usr/lib/libSystem.B.dylib"),
+                           systemProfilerURL: profiler, caseDefaults: defaults)
+        }
+        var control = makeControl()
         defer { control.cancel() }
         let first = String(repeating: "a", count: 64), second = String(repeating: "b", count: 64)
         func refresh(_ target: String, primary: Int? = nil, hash: String? = nil) async throws {
@@ -403,8 +440,21 @@ struct AudioBatteryTests {
         control.updateAccessories([accessory("Case", group: group, percent: 96)])
         #expect(control.batteryDevice?.gauges().last?.percent == 96)
         #expect(control.batteryDevice?.gauges().last?.historical == false)
+        control.setAccessoryMonitoring(false, authorized: true)
+        control.cancel()
+        control = makeControl()
+        control.updateAccessories([ear])
+        try await refresh(first)
+        let restored = try #require(control.batteryDevice?.gauges().last)
+        #expect(restored.percent == 96 && restored.historical && restored.charge == .unknown)
+
         control.setAccessoryMonitoring(false, authorized: false)
         control.cancel()
+        try await refresh(first)
+        #expect(control.batteryDevice?.gauges().last?.percent == nil)
+        control.cancel()
+        control = makeControl()
+        control.updateAccessories([ear])
         try await refresh(first)
         #expect(control.batteryDevice?.gauges().last?.percent == nil)
     }

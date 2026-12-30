@@ -75,7 +75,7 @@ struct OutputChoice: Identifiable {
     init(discovery: AirPlayDiscovery? = nil, routeProbe: AirPlayRouteProbe? = nil, initialOutputID: AudioDeviceID = 0,
          airpods: AirPodsControl? = nil) {
         device = initialOutputID
-        self.airpods = airpods ?? AirPodsControl()
+        self.airpods = airpods ?? AirPodsControl(caseDefaults: .standard)
         self.discovery = discovery ?? AirPlayDiscovery()
         self.routeProbe = routeProbe ?? AirPlayRouteProbe()
         self.routeProbe.update = { [weak self] request, info in
@@ -310,7 +310,7 @@ struct OutputChoice: Identifiable {
         routeProbe.setMonitoring(false)
         bluetoothReadingActive = false
         bluetoothRefresh?.cancel(); bluetoothRefresh = nil; bluetoothTarget = nil; bluetoothDevice = nil
-        airpods.setAccessoryMonitoring(false, authorized: false)
+        airpods.setAccessoryMonitoring(false, authorized: bluetoothPermission.authorization == .allowedAlways)
         airpods.cancel()
         clearRoute()
         discovery.setActive(false)

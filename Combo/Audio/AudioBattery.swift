@@ -114,20 +114,60 @@ struct AudioBatteryDevice: Equatable {
 
 /// The case can appear before the audio route. Only an ear in the same group can bind it to a peer.
 struct AccessoryCaseHistory {
-    private var groups: [String: UUID] = [:]
-    private var cases: [UUID: AudioBatteryReading] = [:]
+    private static let key = "accessoryCaseHistory"
+    private let defaults: UserDefaults?
+    private var groups: [String: String] = [:]
+    private var cases: [String: AudioBatteryReading] = [:]
+
+    init(defaults: UserDefaults? = nil) {
+        self.defaults = defaults
+        guard let saved = defaults?.dictionary(forKey: Self.key) else { return }
+        let now = Date()
+        for (group, value) in saved {
+            guard group.count == 64, group.allSatisfy(\.isHexDigit),
+                  let record = value as? [String: Any],
+                  let date = record["observedAt"] as? Date, (0...86400).contains(now.timeIntervalSince(date)),
+                  let percent = Self.capacity(record["percent"]) else { continue }
+            cases[group] = .init(part: .chargingCase, percent: percent, observedAt: date, historical: true)
+        }
+        if cases.count != saved.count { save() }
+    }
+
+    mutating func clear() {
+        groups.removeAll()
+        cases.removeAll()
+        defaults?.removeObject(forKey: Self.key)
+    }
+
+    private func save() {
+        defaults?.set(cases.compactMapValues { reading -> [String: Any]? in
+            guard let percent = reading.percent, let date = reading.observedAt else { return nil }
+            return ["percent": percent, "observedAt": date]
+        }, forKey: Self.key)
+    }
+
+    private static func digest(_ id: UUID) -> String {
+        SHA256.hash(data: Data(id.uuidString.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    private static func capacity(_ value: Any?) -> Int? {
+        guard let number = value as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+              let percent = number as? Int, (0...100).contains(percent) else { return nil }
+        return percent
+    }
 
     func reading(for peerHash: String?) -> AudioBatteryReading? {
         peerHash.flatMap { groups[$0] }.flatMap { cases[$0] }
     }
 
     mutating func update(_ devices: [[String: Any]], at date: Date) {
-        var ears: [UUID: Set<String>] = [:]
-        var readings: [UUID: [AudioBatteryReading]] = [:]
+        var ears: [String: Set<String>] = [:]
+        var readings: [String: [AudioBatteryReading]] = [:]
         for device in devices {
             guard AudioIconFamily.matching(vendorID: device["Vendor ID"] as? UInt32,
                                            productID: device["Product ID"] as? UInt32)?.hasCaseBattery == true,
-                  let group = UUID(uuidString: device["Group Identifier"] as? String ?? "") else { continue }
+                  let groupID = UUID(uuidString: device["Group Identifier"] as? String ?? "") else { continue }
+            let group = Self.digest(groupID)
             let parts: [[String: Any]]
             switch device["Accessory Category"] as? String {
             case "Headset":
@@ -138,16 +178,14 @@ struct AccessoryCaseHistory {
             }
             for part in parts {
                 guard part["Is Present"] as? Bool == true,
-                      UUID(uuidString: part["Group Identifier"] as? String ?? "") == group,
+                      UUID(uuidString: part["Group Identifier"] as? String ?? "") == groupID,
                       let id = UUID(uuidString: part["Accessory Identifier"] as? String ?? "") else { continue }
                 switch part["Part Identifier"] as? String {
                 case "Left", "Right":
-                    let hash = SHA256.hash(data: Data(id.uuidString.utf8)).map { String(format: "%02x", $0) }.joined()
-                    ears[group, default: []].insert(hash)
+                    ears[group, default: []].insert(Self.digest(id))
                 case "Case":
                     guard part["Max Capacity"] as? Int == 100,
-                          let number = part["Current Capacity"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
-                          let percent = number as? Int, (0...100).contains(percent) else { continue }
+                          let percent = Self.capacity(part["Current Capacity"]) else { continue }
                     let charge = (part["Is Charging"] as? Bool).map { $0 ? AudioChargeState.charging : .idle }
                     readings[group, default: []].append(.init(part: .chargingCase, percent: percent,
                                                               charge: charge ?? .unknown, observedAt: date))
@@ -168,12 +206,15 @@ struct AccessoryCaseHistory {
         for group in cases.keys where readings[group]?.count != 1 {
             cases[group] = cases[group]?.asHistory
         }
+        var changed = false
         for (group, values) in readings where values.count == 1 {
             let reading = values[0]
             // Notifications about other parts often repeat the same case snapshot.
             if let old = cases[group], !old.historical, old.percent == reading.percent, old.charge == reading.charge { continue }
             cases[group] = reading
+            changed = true
         }
+        if changed { save() }
     }
 }
 

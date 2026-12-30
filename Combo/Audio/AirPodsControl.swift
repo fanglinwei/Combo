@@ -127,7 +127,7 @@ struct AirPodsReply: Decodable, Equatable {
     private let caseReader: BatteryCapacityReader
     private var lastCaseProbe: TimeInterval?
     private var peerHash: String?
-    private var accessoryCases = AccessoryCaseHistory()
+    private var accessoryCases: AccessoryCaseHistory
     private var fallbackCases: [String: AudioBatteryReading] = [:]
     private var accessorySources: [CFRunLoopSource] = []
     static let batteryFreshness: TimeInterval = 15
@@ -148,7 +148,8 @@ struct AirPodsReply: Decodable, Equatable {
     init(helperURL: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ComboAirPodsHelper"),
          libraryURL: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/ComboAirPodsContext.dylib"),
          systemProfilerURL: URL = URL(fileURLWithPath: "/usr/sbin/system_profiler"),
-         timeoutSeconds: Double = 5) {
+         timeoutSeconds: Double = 5, caseDefaults: UserDefaults? = nil) {
+        accessoryCases = AccessoryCaseHistory(defaults: caseDefaults)
         caseReader = BatteryCapacityReader(systemProfilerURL: systemProfilerURL)
         self.helperURL = helperURL; self.libraryURL = libraryURL; self.timeoutSeconds = timeoutSeconds
     }
@@ -319,7 +320,7 @@ struct AirPodsReply: Decodable, Equatable {
             if authorized {
                 accessoryCases.update([], at: Date())
             } else {
-                accessoryCases = AccessoryCaseHistory()
+                accessoryCases.clear()
                 fallbackCases.removeAll()
             }
             return
