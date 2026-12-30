@@ -232,6 +232,53 @@ struct AudioBatteryTests {
         #expect(partial.gauges().map(\.id) == [.left, .right])
     }
 
+    private let peerHash = "7ac1b8d7010bb6cd3a3e84e7f90136b880bbc899e428ece49333372911ab9052"
+
+    private func accessory(_ part: String, group: UUID, percent: Any = 75) -> [String: Any] {
+        ["Vendor ID": UInt32(76), "Product ID": UInt32(0x2027), "Accessory Category": "Headset",
+         "Group Identifier": group.uuidString, "Part Identifier": part,
+         "Accessory Identifier": part == "Case" ? "00000000-0000-0000-0000-000000000002" : "00000000-0000-0000-0000-000000000001",
+         "Is Present": true, "Max Capacity": 100, "Current Capacity": percent, "Is Charging": true]
+    }
+
+    @Test
+    func testOnlyAnExplicitCaseInOneMatchingGroupCanSupplyCapacity() {
+        let a = UUID(), b = UUID(), now = Date()
+        let ear = accessory("Right", group: a)
+        let box = accessory("Case", group: a, percent: 0)
+        var combined = accessory("Combined", group: a)
+        var history = AccessoryCaseHistory()
+        for invalid: Any in [-1, 101, true, 1.5, "100"] {
+            combined["Combined Parts"] = [ear, accessory("Case", group: a, percent: invalid)]
+            history.update([combined], at: now)
+            #expect(history.reading(for: peerHash) == nil)
+        }
+        combined["Combined Parts"] = [ear, accessory("Case", group: b)]
+        history.update([combined, accessory("Case", group: b)], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([ear, box, box], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([ear, accessory("Left", group: b), box], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([ear], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+        history.update([box], at: now)
+        #expect(history.reading(for: peerHash)?.percent == 0)
+        history.update([ear], at: now)
+        #expect(history.reading(for: peerHash)?.historical == true)
+        #expect(history.reading(for: nil) == nil)
+
+        var otherEar = accessory("Left", group: b)
+        otherEar["Accessory Identifier"] = "00000000-0000-0000-0000-000000000003"
+        var otherBox = accessory("Case", group: b, percent: 82)
+        otherBox["Accessory Identifier"] = "00000000-0000-0000-0000-000000000004"
+        history.update([otherEar, otherBox, ear, box], at: now)
+        #expect(history.reading(for: peerHash)?.percent == 0)
+        otherEar["Group Identifier"] = a.uuidString
+        history.update([ear, otherEar, box], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+    }
+
     private let caseHash = "261900fb1113aa4db748173e13abd88ae0faf7536891ee956fea94d58673cbdb"
 
     @Test
@@ -280,6 +327,7 @@ struct AudioBatteryTests {
                 "left": 78, "right": 72, "vendorID": 76, "productID": 0x2027]
             payload["caseBattery"] = primary
             payload["addressHash"] = hash
+            if target == first { payload["peerHash"] = peerHash }
             try JSONSerialization.data(withJSONObject: payload).write(to: helper.appendingPathExtension("json"))
             control.refresh(deviceID: 99, target: target)
             for _ in 0..<100 where control.refreshing { try await Task.sleep(for: .milliseconds(20)) }
@@ -304,8 +352,39 @@ struct AudioBatteryTests {
         try await refresh(second)
         #expect(control.batteryDevice?.gauges().last?.percent == 40)
         try await Task.sleep(for: .seconds(AirPodsControl.batteryFreshness - 1))
-        #expect(control.batteryDevice?.gauges().map(\.percent) == [78, 72, nil])
+        #expect(control.batteryDevice?.gauges().map(\.percent) == [78, 72, 40])
+        #expect(control.batteryDevice?.gauges().last?.historical == true)
         #expect(!control.batteryIsStale(at: ProcessInfo.processInfo.systemUptime))
+
+        // Replay an accessory appearing before the route, a case-only interval and a right-only removal.
+        control.cancel()
+        let group = UUID(), now = Date()
+        let ear = accessory("Right", group: group), box = accessory("Case", group: group, percent: 100)
+        var combined = accessory("Combined", group: group)
+        combined["Combined Parts"] = [ear, box]
+        control.updateAccessories([combined], at: now)
+        control.updateAccessories([box], at: now.addingTimeInterval(3))
+        #expect(control.batteryDevice == nil)
+        try await refresh(first, primary: 62)
+        let live = try #require(control.batteryDevice?.gauges().last)
+        #expect(live.percent == 100 && live.charge == .charging && !live.historical && live.observedAt == now)
+        control.updateAccessories([ear], at: now.addingTimeInterval(24))
+        let last = try #require(control.batteryDevice?.gauges().last)
+        #expect(last.historical && last.charge == .unknown && last.percent == 100 && last.observedAt == now)
+        #expect(last.accessibilityValue.contains(now.formatted(date: .numeric, time: .shortened)))
+        #expect(last.summary?.contains(L("上次")) == true)
+        #expect(control.batteryDevice?.gauges(stale: true).map(\.percent) == [nil, nil, 100])
+        try await refresh(second)
+        #expect(control.batteryDevice?.gauges().last?.percent == 40)
+        try await refresh(first, primary: 100)
+        #expect(control.batteryDevice?.gauges().last == last)
+        control.updateAccessories([accessory("Case", group: group, percent: 96)])
+        #expect(control.batteryDevice?.gauges().last?.percent == 96)
+        #expect(control.batteryDevice?.gauges().last?.historical == false)
+        control.setAccessoryMonitoring(false, authorized: false)
+        control.cancel()
+        try await refresh(first)
+        #expect(control.batteryDevice?.gauges().last?.percent == nil)
     }
 
     @Test @MainActor
@@ -429,6 +508,18 @@ struct AudioBatteryTests {
                     try data.write(to: directory.appendingPathComponent("\(detailed ? "" : "overview-")\(dark ? "dark" : "light")-\(index)-\(scene.id).png"))
                 }
             }
+            let history = AudioBatteryGauge(id: .chargingCase, icon: .audio(.airPodsPro3, part: .chargingCase),
+                                            percent: 100, charge: .unknown, observedAt: Date(), historical: true)
+            let preview = HStack(spacing: 34) {
+                AudioBatteryGaugeView(gauge: history, diameter: 40, reduceMotion: true)
+                AudioBatteryGaugeView(gauge: history, diameter: 40, reduceMotion: true, showsValue: true)
+                AudioBatteryGaugeView(gauge: history, diameter: 40, reduceMotion: true, detailed: true)
+            }.padding(20).background(swatch).environment(\.colorScheme, dark ? .dark : .light)
+            let renderer = ImageRenderer(content: preview)
+            renderer.scale = 2
+            let pixels = NSBitmapImageRep(cgImage: try #require(renderer.cgImage))
+            let data = try #require(pixels.representation(using: .png, properties: [:]))
+            try data.write(to: directory.appendingPathComponent("history-\(dark ? "dark" : "light").png"))
             for percent: Int? in [nil, 0, 20, 21, 40, 41, 100] {
                 for charge in AudioChargeState.allCases {
                     for showsValue in [false, true] {

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 enum AudioChargeState: String, Codable, CaseIterable {
     case unknown, idle, charging, full
@@ -9,6 +10,12 @@ struct AudioBatteryReading: Equatable {
     var percent: Int?
     var charge: AudioChargeState = .unknown
     var inCase: Bool?
+    var observedAt: Date?
+    var historical = false
+
+    var asHistory: Self {
+        .init(part: part, percent: percent, observedAt: observedAt, historical: true)
+    }
 }
 
 struct AudioBatteryGauge: Equatable, Identifiable {
@@ -17,6 +24,8 @@ struct AudioBatteryGauge: Equatable, Identifiable {
     let icon: AppIcon
     let percent: Int?
     let charge: AudioChargeState
+    var observedAt: Date?
+    var historical = false
 
     var title: String {
         switch id {
@@ -28,7 +37,16 @@ struct AudioBatteryGauge: Equatable, Identifiable {
         }
     }
     var value: String { percent.map(String.init) ?? "—" }
+    var summary: String? {
+        percent.map { historical ? title + " " + L("上次") + " \($0)%" : title + " \($0)%" }
+    }
     var accessibilityValue: String {
+        let value = chargeDescription
+        guard let observedAt else { return value }
+        let label = historical ? L("上次读取") : L("读取时间")
+        return value + " · " + label + " " + observedAt.formatted(date: .numeric, time: .shortened)
+    }
+    private var chargeDescription: String {
         let battery = percent.map { "\($0)%" } ?? L("电量暂不可用")
         switch charge {
         case .charging: return battery + L("，正在充电")
@@ -56,7 +74,7 @@ struct AudioBatteryDevice: Equatable {
             switch reading.part {
             case .left: return L("左") + " \(percent)%"
             case .right: return L("右") + " \(percent)%"
-            case .chargingCase: return L("充电盒") + " \(percent)%"
+            case .chargingCase: return L("充电盒") + (reading.historical ? " " + L("上次") : "") + " \(percent)%"
             case .device: return L("电量 \(percent)%")
             }
         }
@@ -65,7 +83,9 @@ struct AudioBatteryDevice: Equatable {
 
     func gauges(stale: Bool = false) -> [AudioBatteryGauge] {
         let values = readings.map { reading in
-            stale ? AudioBatteryReading(part: reading.part, percent: nil) : reading
+            guard stale else { return reading }
+            if reading.observedAt != nil { return reading.asHistory }
+            return AudioBatteryReading(part: reading.part, percent: nil)
         }
         let left = values.first { $0.part == .left }
         let right = values.first { $0.part == .right }
@@ -85,9 +105,68 @@ struct AudioBatteryDevice: Equatable {
             gauges.append(.init(id: .device, icon: .audio(family), percent: single.percent, charge: single.charge))
         }
         if family.hasCaseBattery, let chargingCase = values.first(where: { $0.part == .chargingCase }) {
-            gauges.append(.init(id: .chargingCase, icon: .audio(family, part: .chargingCase), percent: chargingCase.percent, charge: chargingCase.charge))
+            gauges.append(.init(id: .chargingCase, icon: .audio(family, part: .chargingCase), percent: chargingCase.percent,
+                                charge: chargingCase.charge, observedAt: chargingCase.observedAt, historical: chargingCase.historical))
         }
         return gauges
+    }
+}
+
+/// The case can appear before the audio route. Only an ear in the same group can bind it to a peer.
+struct AccessoryCaseHistory {
+    private var groups: [String: UUID] = [:]
+    private var cases: [UUID: AudioBatteryReading] = [:]
+
+    func reading(for peerHash: String?) -> AudioBatteryReading? {
+        peerHash.flatMap { groups[$0] }.flatMap { cases[$0] }
+    }
+
+    mutating func update(_ devices: [[String: Any]], at date: Date) {
+        var ears: [UUID: Set<String>] = [:]
+        var readings: [UUID: [AudioBatteryReading]] = [:]
+        for device in devices {
+            guard device["Accessory Category"] as? String == "Headset",
+                  AudioIconFamily.matching(vendorID: device["Vendor ID"] as? UInt32,
+                                           productID: device["Product ID"] as? UInt32)?.hasCaseBattery == true,
+                  let group = UUID(uuidString: device["Group Identifier"] as? String ?? "") else { continue }
+            for part in device["Combined Parts"] as? [[String: Any]] ?? [device] {
+                guard part["Is Present"] as? Bool == true,
+                      UUID(uuidString: part["Group Identifier"] as? String ?? "") == group,
+                      let id = UUID(uuidString: part["Accessory Identifier"] as? String ?? "") else { continue }
+                switch part["Part Identifier"] as? String {
+                case "Left", "Right":
+                    let hash = SHA256.hash(data: Data(id.uuidString.utf8)).map { String(format: "%02x", $0) }.joined()
+                    ears[group, default: []].insert(hash)
+                case "Case":
+                    guard part["Max Capacity"] as? Int == 100,
+                          let number = part["Current Capacity"] as? NSNumber, CFGetTypeID(number) != CFBooleanGetTypeID(),
+                          let percent = number as? Int, (0...100).contains(percent) else { continue }
+                    let charge = (part["Is Charging"] as? Bool).map { $0 ? AudioChargeState.charging : .idle }
+                    readings[group, default: []].append(.init(part: .chargingCase, percent: percent,
+                                                              charge: charge ?? .unknown, observedAt: date))
+                default: continue
+                }
+            }
+        }
+        // Discard both sides of a conflicting association, including any earlier binding.
+        let peers = ears.values.flatMap { $0 }
+        groups = groups.filter { ears[$0.value] == nil && !peers.contains($0.key) }
+        for (group, matches) in ears {
+            guard matches.count == 1, let peer = matches.first, peers.count(where: { $0 == peer }) == 1 else {
+                readings[group] = nil
+                continue
+            }
+            groups[peer] = group
+        }
+        for group in cases.keys where readings[group]?.count != 1 {
+            cases[group] = cases[group]?.asHistory
+        }
+        for (group, values) in readings where values.count == 1 {
+            let reading = values[0]
+            // Notifications about other parts often repeat the same case snapshot.
+            if let old = cases[group], !old.historical, old.percent == reading.percent, old.charge == reading.charge { continue }
+            cases[group] = reading
+        }
     }
 }
 

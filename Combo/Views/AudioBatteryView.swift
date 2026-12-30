@@ -13,7 +13,7 @@ struct AudioBatterySummary: View {
                     AudioBatteryGaugeView(gauge: gauge, diameter: 40, reduceMotion: reduceMotion, detailed: detailed)
                 }
             }.frame(maxWidth: .infinity)
-            if detailed && stale {
+            if detailed && stale && !device.readings.contains(where: { $0.observedAt != nil }) {
                 Text(L("电量暂不可用")).font(.system(size: 11)).foregroundStyle(.secondary)
             }
         }
@@ -94,7 +94,13 @@ struct AudioBatteryGaugeView: View {
         .foregroundStyle(rgb(scheme == .dark ? 0xF4F4F6 : 0x24252A))
         .frame(width: diameter, height: diameter)
         .overlay(alignment: .top) {
-            if gauge.charge == .charging || gauge.charge == .full {
+            if gauge.historical {
+                Image(systemName: "clock.fill")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(scheme == .dark ? .white : .black)
+                    .background(Circle().fill(scheme == .dark ? .black : .white))
+                    .offset(x: diameter * 0.32, y: -1).accessibilityHidden(true)
+            } else if gauge.charge == .charging || gauge.charge == .full {
                 chargingMark.offset(y: -diameter * 0.109)
             }
         }

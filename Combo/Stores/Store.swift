@@ -13,9 +13,7 @@ struct MenuBarSummary: Equatable {
 
     static func headphoneRow(for output: OutputDeviceKind, battery: AudioBatteryDevice?, waiting: Bool) -> Row? {
         guard case .bluetooth(let family) = output else { return nil }
-        let readings = battery?.gauges().compactMap { gauge in
-            gauge.percent.map { gauge.title + " \($0)%" }
-        } ?? []
+        let readings = battery?.gauges().compactMap(\.summary) ?? []
         let value: String
         if !readings.isEmpty {
             value = readings.joined(separator: " · ")
@@ -242,6 +240,7 @@ enum SystemPermissionAlert {
             .sink { [weak self] visible, active, scene, authorization in
                 guard let self else { return }
                 let allowed = active && scene == .live && authorization == .allowedAlways
+                self.audio.airpods.setAccessoryMonitoring(allowed, authorized: authorization == .allowedAlways)
                 self.audio.setBluetoothReadingActive(visible && allowed)
                 if !allowed { self.audio.airpods.cancel() }
             }

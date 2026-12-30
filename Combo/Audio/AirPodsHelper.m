@@ -166,6 +166,10 @@ int main(int argc, const char *argv[]) {
             reply[@"left"] = Percent(Value(bluetooth, @"batteryPercentLeft"));
             reply[@"right"] = Percent(Value(bluetooth, @"batteryPercentRight"));
             reply[@"caseBattery"] = Percent(Value(bluetooth, @"batteryPercentCase"));
+            if (status) {
+                id peerID = Value(Value(bluetooth, @"peer"), @"identifier");
+                if ([peerID isKindOfClass:NSUUID.class]) reply[@"peerHash"] = Token([peerID UUIDString]);
+            }
             if (status && reply[@"caseBattery"] == NSNull.null) {
                 NSString *address = bluetooth.addressString;
                 reply[@"addressHash"] = Token([address.uppercaseString stringByReplacingOccurrencesOfString:@"-" withString:@":"]);

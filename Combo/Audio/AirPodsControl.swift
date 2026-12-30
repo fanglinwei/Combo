@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import CoreBluetooth
+import IOKit.ps
 
 @MainActor final class BluetoothPermission: NSObject, ObservableObject, CBCentralManagerDelegate {
     @Published private(set) var authorization = CBManager.authorization
@@ -58,6 +59,7 @@ struct AirPodsReply: Decodable, Equatable {
     var vendorID: UInt32?
     var productID: UInt32?
     var addressHash: String?
+    var peerHash: String?
     var deviceName: String?
     var leftCharge: AudioChargeState?
     var rightCharge: AudioChargeState?
@@ -98,7 +100,7 @@ struct AirPodsReply: Decodable, Equatable {
         }
         let priorCase = previous?.readings.first { $0.part == .chargingCase }
         if family.hasCaseBattery, iconFamily != nil || caseBattery != nil || priorCase != nil {
-            readings.append(.init(part: .chargingCase, percent: caseBattery ?? priorCase?.percent, charge: caseCharge ?? .unknown))
+            readings.append(.init(part: .chargingCase, percent: caseBattery, charge: caseCharge ?? .unknown))
         }
         return .init(target: target, name: deviceName ?? name, family: family, readings: readings)
     }
@@ -124,6 +126,10 @@ struct AirPodsReply: Decodable, Equatable {
     private var caseExpiry: Task<Void, Never>?
     private let caseReader: BatteryCapacityReader
     private var lastCaseProbe: TimeInterval?
+    private var peerHash: String?
+    private var accessoryCases = AccessoryCaseHistory()
+    private var fallbackCases: [String: AudioBatteryReading] = [:]
+    private var accessorySources: [CFRunLoopSource] = []
     static let batteryFreshness: TimeInterval = 15
     @Published private(set) var busy = false
     private(set) var refreshing = false
@@ -227,51 +233,132 @@ struct AirPodsReply: Decodable, Equatable {
         self.timeout = timeout
         DispatchQueue.main.asyncAfter(deadline: .now() + timeoutSeconds, execute: timeout)
     }
+
     private func updateBattery(_ reply: AirPodsReply, family: AudioIconFamily, name: String) {
         let now = ProcessInfo.processInfo.systemUptime
         let battery = reply.batteryDevice(family: family, name: name, previous: batteryDevice)
         if batteryDevice?.target != reply.target || !battery.family.hasCaseBattery {
-            caseReader.cancel()
-            caseExpiry?.cancel()
-            lastCaseProbe = nil
+            endCaseProbe()
+            peerHash = nil
         }
         batteryReadAt = now
-        if batteryDevice != battery { batteryDevice = battery }
-        guard battery.family.hasCaseBattery else { return }
-        if reply.caseBattery != nil {
-            caseReader.cancel()
-            scheduleCaseExpiry()
+        guard battery.family.hasCaseBattery else {
+            if batteryDevice != battery { batteryDevice = battery }
             return
         }
-        // Allow one three-second poll before the 15-second case reading expires.
+        peerHash = reply.peerHash ?? peerHash
+        let hasAccessory = accessoryCases.reading(for: peerHash)?.historical == false
+        if !hasAccessory, let percent = reply.caseBattery {
+            recordFallback(percent, charge: reply.caseCharge ?? .unknown, target: reply.target)
+        }
+        displayCase(on: battery)
+        guard !hasAccessory, reply.caseBattery == nil else { caseReader.cancel(); return }
         guard let hash = reply.addressHash, hash.count == 64, hash.allSatisfy(\.isHexDigit),
               lastCaseProbe.map({ now - $0 >= 12 }) ?? true else { return }
         lastCaseProbe = now
         caseReader.refreshCase(addressHash: hash) { [weak self] percent in
-            guard let self, let percent, self.batteryDevice?.target == reply.target,
+            guard let self, let percent, let battery = self.batteryDevice, battery.target == reply.target,
                   self.batteryReadAt != nil else { return }
-            self.setCasePercent(percent)
-            self.scheduleCaseExpiry()
+            self.recordFallback(percent, charge: .unknown, target: reply.target)
+            self.displayCase(on: battery)
         }
     }
 
-    private func setCasePercent(_ percent: Int?) {
-        guard var battery = batteryDevice else { return }
-        let reading = AudioBatteryReading(part: .chargingCase, percent: percent)
+    private func caseReading(for target: String) -> AudioBatteryReading? {
+        let fallback = fallbackCases[target]
+        guard let accessory = accessoryCases.reading(for: peerHash) else { return fallback }
+        if accessory.historical, let newer = fallback?.observedAt, newer > (accessory.observedAt ?? .distantPast) {
+            return fallback
+        }
+        return accessory
+    }
+
+    private func displayCase(on device: AudioBatteryDevice) {
+        var battery = device
+        let reading = caseReading(for: device.target)
         if let index = battery.readings.firstIndex(where: { $0.part == .chargingCase }) {
-            battery.readings[index] = reading
-        } else if percent != nil {
+            battery.readings[index] = reading ?? .init(part: .chargingCase, percent: nil)
+        } else if let reading {
             battery.readings.append(reading)
         }
         if batteryDevice != battery { batteryDevice = battery }
     }
 
-    private func scheduleCaseExpiry() {
+    private func recordFallback(_ percent: Int, charge: AudioChargeState, target: String) {
+        // A cached system report must not revive a case the accessory service just removed.
+        let previous = caseReading(for: target)
+        if previous?.historical == true, previous?.percent == percent { return }
+        if previous?.percent != percent || previous?.charge != charge {
+            fallbackCases[target] = .init(part: .chargingCase, percent: percent, charge: charge, observedAt: Date())
+        }
         caseExpiry?.cancel()
         caseExpiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(Self.batteryFreshness)) } catch { return }
-            self?.setCasePercent(nil)
+            guard let self, let battery = self.batteryDevice, battery.target == target else { return }
+            self.fallbackCases[target] = self.fallbackCases[target]?.asHistory
+            self.displayCase(on: battery)
         }
+    }
+
+    private func endCaseProbe() {
+        caseReader.cancel()
+        caseExpiry?.cancel()
+        lastCaseProbe = nil
+        if let target = batteryDevice?.target { fallbackCases[target] = fallbackCases[target]?.asHistory }
+    }
+
+    // These IOKit accessory symbols are optional. No BLE scan or permission request is needed.
+    private typealias CopySources = @convention(c) (Int32) -> Unmanaged<CFTypeRef>?
+    private typealias Subscribe = @convention(c) (@convention(c) (UnsafeMutableRawPointer?) -> Void,
+                                                 UnsafeMutableRawPointer?) -> Unmanaged<CFRunLoopSource>?
+
+    func setAccessoryMonitoring(_ active: Bool, authorized: Bool) {
+        guard active && authorized else {
+            accessorySources.forEach { CFRunLoopSourceInvalidate($0) }
+            accessorySources.removeAll()
+            if authorized {
+                accessoryCases.update([], at: Date())
+            } else {
+                accessoryCases = AccessoryCaseHistory()
+                fallbackCases.removeAll()
+            }
+            return
+        }
+        guard accessorySources.isEmpty else { return }
+        for name in ["IOPSAccNotificationCreateRunLoopSource", "IOPSAccCreateAttachNotification", "IOPSAccCreateLimitedPowerNotification"] {
+            guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), name) else { continue }
+            let subscribe = unsafeBitCast(symbol, to: Subscribe.self)
+            guard let source = subscribe({ context in
+                guard let context else { return }
+                MainActor.assumeIsolated {
+                    Unmanaged<AirPodsControl>.fromOpaque(context).takeUnretainedValue().readAccessories()
+                }
+            }, Unmanaged.passUnretained(self).toOpaque())?.takeRetainedValue() else { continue }
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+            accessorySources.append(source)
+        }
+        if !accessorySources.isEmpty { readAccessories() }
+    }
+
+    isolated deinit { accessorySources.forEach { CFRunLoopSourceInvalidate($0) } }
+
+    private func readAccessories() {
+        guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "IOPSCopyPowerSourcesByType"),
+              let info = unsafeBitCast(symbol, to: CopySources.self)(4)?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else {
+            updateAccessories([])
+            return
+        }
+        updateAccessories(list.compactMap {
+            IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any]
+        })
+    }
+
+    func updateAccessories(_ devices: [[String: Any]], at date: Date = Date()) {
+        accessoryCases.update(devices, at: date)
+        guard let battery = batteryDevice, battery.family.hasCaseBattery, peerHash != nil else { return }
+        if accessoryCases.reading(for: peerHash)?.historical == false { endCaseProbe() }
+        displayCase(on: battery)
     }
 
     private func stopProcess() {
@@ -288,10 +375,11 @@ struct AirPodsReply: Decodable, Equatable {
     func cancel(preservingBattery: Bool = false) {
         stopProcess(); clearPending()
         snapshot = nil; unavailable = false; message = ""
-        caseReader.cancel()
-        if !preservingBattery {
-            caseExpiry?.cancel()
-            lastCaseProbe = nil
+        if preservingBattery {
+            caseReader.cancel()
+        } else {
+            endCaseProbe()
+            peerHash = nil
             batteryDevice = nil; batteryReadAt = nil
         }
     }

@@ -310,6 +310,7 @@ struct OutputChoice: Identifiable {
         routeProbe.setMonitoring(false)
         bluetoothReadingActive = false
         bluetoothRefresh?.cancel(); bluetoothRefresh = nil; bluetoothTarget = nil; bluetoothDevice = nil
+        airpods.setAccessoryMonitoring(false, authorized: false)
         airpods.cancel()
         clearRoute()
         discovery.setActive(false)

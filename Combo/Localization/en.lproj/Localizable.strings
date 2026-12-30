@@ -95,6 +95,9 @@
 "关闭" = "Off";
 "左" = "Left";
 "右" = "Right";
+"上次" = "last";
+"读取时间" = "Read at";
+"上次读取" = "Last read";
 "充电盒" = "Case";
 "电量 %lld%%" = "Battery %lld%%";
 "电量暂不可用" = "Battery Unavailable";
