@@ -25,7 +25,7 @@
 
 #### 充电盒电量
 
-同样的权限与会话条件下，即使面板收起，Combo 也监听配件电量、接入移除和供电变化。启动、授权或唤醒后补读一次。通过运行时查找可选的 IOKit 接口，调用 `IOPSCopyPowerSourcesByType(4)` 获取配件快照。只处理支持充电盒的耳机，读取独立部件或 `Combined Parts` 下明确在场的 `Case`，不把组合电量当作仓电量。相同快照不刷新时间。无需额外授权或主动扫描。
+同样的权限与会话条件下，即使面板收起，Combo 也监听配件电量、接入移除和供电变化。启动、授权或唤醒后补读一次。通过运行时查找可选的 IOKit 接口，调用 `IOPSCopyPowerSourcesByType(4)` 获取配件快照。只处理支持充电盒的耳机。`Headset` 可能单独上报左右耳，也可能通过 `Combined Parts` 包含充电盒。AirPods Pro 3 还会用 `Audio Battery Case` 单独上报充电盒，此时只接受顶层 `Part Identifier` 为 `Case` 的记录。仓电量只取明确在场的 `Case` 部件。相同快照不刷新时间。无需额外授权或主动扫描。
 
 按 `Group Identifier` 记住仓电量，用同组左耳或右耳的 `Accessory Identifier` 与 helper 返回的 `peer.identifier` 的 SHA-256 摘要匹配。这样可以先收到仓电量，再等耳机成为默认输出。设备名、型号和附近设备数量都不能单独建立关联。2026-12-30 在 macOS 27.0.1 和 AirPods Pro 3 上曾观察到系统发布 100% 的仓电量，约 24 秒后移除。这个间隔只反映该次观察，无法据此判断物理开合盖时间。
 

@@ -235,10 +235,32 @@ struct AudioBatteryTests {
     private let peerHash = "7ac1b8d7010bb6cd3a3e84e7f90136b880bbc899e428ece49333372911ab9052"
 
     private func accessory(_ part: String, group: UUID, percent: Any = 75) -> [String: Any] {
-        ["Vendor ID": UInt32(76), "Product ID": UInt32(0x2027), "Accessory Category": "Headset",
+        ["Vendor ID": UInt32(76), "Product ID": UInt32(0x2027),
+         "Accessory Category": part == "Case" ? "Audio Battery Case" : "Headset",
          "Group Identifier": group.uuidString, "Part Identifier": part,
          "Accessory Identifier": part == "Case" ? "00000000-0000-0000-0000-000000000002" : "00000000-0000-0000-0000-000000000001",
          "Is Present": true, "Max Capacity": 100, "Current Capacity": percent, "Is Charging": true]
+    }
+
+    @Test
+    func testStandaloneCaseCanArriveBeforeItsHeadset() {
+        let group = UUID(), now = Date()
+        let box = accessory("Case", group: group, percent: 100)
+        let ear = accessory("Right", group: group, percent: 66)
+        var history = AccessoryCaseHistory()
+        var mislabeled = ear
+        mislabeled["Accessory Category"] = "Audio Battery Case"
+        history.update([box, mislabeled], at: now)
+        #expect(history.reading(for: peerHash) == nil)
+
+        history.update([ear], at: now.addingTimeInterval(10))
+        let last = history.reading(for: peerHash)
+        #expect(last?.percent == 100 && last?.historical == true && last?.observedAt == now)
+        #expect(last?.charge == .unknown)
+
+        history.update([ear, box], at: now.addingTimeInterval(20))
+        let live = history.reading(for: peerHash)
+        #expect(live?.percent == 100 && live?.historical == false && live?.charge == .charging)
     }
 
     @Test

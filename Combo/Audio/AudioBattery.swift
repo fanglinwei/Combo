@@ -125,11 +125,18 @@ struct AccessoryCaseHistory {
         var ears: [UUID: Set<String>] = [:]
         var readings: [UUID: [AudioBatteryReading]] = [:]
         for device in devices {
-            guard device["Accessory Category"] as? String == "Headset",
-                  AudioIconFamily.matching(vendorID: device["Vendor ID"] as? UInt32,
+            guard AudioIconFamily.matching(vendorID: device["Vendor ID"] as? UInt32,
                                            productID: device["Product ID"] as? UInt32)?.hasCaseBattery == true,
                   let group = UUID(uuidString: device["Group Identifier"] as? String ?? "") else { continue }
-            for part in device["Combined Parts"] as? [[String: Any]] ?? [device] {
+            let parts: [[String: Any]]
+            switch device["Accessory Category"] as? String {
+            case "Headset":
+                parts = device["Combined Parts"] as? [[String: Any]] ?? [device]
+            case "Audio Battery Case" where device["Part Identifier"] as? String == "Case":
+                parts = [device]
+            default: continue
+            }
+            for part in parts {
                 guard part["Is Present"] as? Bool == true,
                       UUID(uuidString: part["Group Identifier"] as? String ?? "") == group,
                       let id = UUID(uuidString: part["Accessory Identifier"] as? String ?? "") else { continue }
